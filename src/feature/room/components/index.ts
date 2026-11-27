@@ -1,6 +1,6 @@
 export * from "./BroadcastBanner";
 export * from "./ConnectionBanner";
-export * from "./MicBlockedSheet";
+export * from "./MediaBlockedSheet";
 export * from "./ParticipantGrid";
 export * from "./ParticipantTile";
 export * from "./RoomChips";

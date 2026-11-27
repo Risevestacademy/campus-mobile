@@ -3,8 +3,8 @@ import type { WalkEndReason } from "@shared/lib/generated/world-protocol";
 import { useIsWatching, useWorldStore } from "@store/world";
 import React from "react";
 
-import { useSpaceCallContext } from "../providers/SpaceCallProvider";
-import { useSpaceRoomContext } from "../providers/SpaceRoomHost";
+import { useSpaceCallContext } from "../context/spaceCall";
+import { useSpaceRoomContext } from "../context/spaceRoom";
 
 /**
  * watching: another device stands for you, so this one stays out.

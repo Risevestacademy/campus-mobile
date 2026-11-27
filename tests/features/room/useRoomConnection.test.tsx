@@ -24,11 +24,11 @@ jest.mock("@shared/hooks/useWs", () => ({
   }),
 }));
 
-jest.mock("../../../src/feature/room/providers/SpaceCallProvider", () => ({
+jest.mock("../../../src/feature/room/context/spaceCall", () => ({
   useSpaceCallContext: () => mockCtx,
 }));
 
-jest.mock("../../../src/feature/room/providers/SpaceRoomHost", () => ({
+jest.mock("../../../src/feature/room/context/spaceRoom", () => ({
   useSpaceRoomContext: () => mockHost,
 }));
 

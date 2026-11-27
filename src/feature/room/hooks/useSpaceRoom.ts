@@ -2,7 +2,7 @@ import { useIsWatching } from "@store/world";
 import type { Room } from "livekit-client";
 import React from "react";
 
-import { useSpaceCallContext } from "../providers/SpaceCallProvider";
+import { useSpaceCallContext } from "../context/spaceCall";
 import { type JoinOutcome, useRoomJoin } from "./useRoomJoin";
 
 /**

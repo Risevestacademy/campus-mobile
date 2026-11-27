@@ -2,6 +2,7 @@ import { RoomContext } from "@livekit/react-native";
 import { Room } from "livekit-client";
 import React from "react";
 
+import { SpaceRoomContext } from "../context/spaceRoom";
 import {
   useAudioSession,
   useBroadcastDucking,
@@ -9,19 +10,6 @@ import {
   useProximitySubscriptions,
   useSpaceRoom,
 } from "../hooks";
-
-type SpaceRoom = ReturnType<typeof useSpaceRoom>;
-
-const SpaceRoomContext = React.createContext<SpaceRoom | undefined>(undefined);
-
-/** The app-wide space call: its phase, `retry`, and `open` for space screens. */
-export function useSpaceRoomContext(): SpaceRoom {
-  const value = React.useContext(SpaceRoomContext);
-  if (value === undefined) {
-    throw new Error("useSpaceRoomContext must be used inside SpaceRoomHost");
-  }
-  return value;
-}
 
 /**
  * While in the call: hear only the nearby in a proximity space, go quieter

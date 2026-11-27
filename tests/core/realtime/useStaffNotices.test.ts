@@ -1,4 +1,5 @@
 import { useStaffNotices } from "@core/realtime/useStaffNotices";
+import { formatTime } from "@shared/helpers/time";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
 import { act, renderHook } from "@testing-library/react-native";
@@ -53,13 +54,23 @@ describe("useStaffNotices", () => {
   });
 
   it("says when you can come back after staff move you out", async () => {
+    const until = "2026-11-24T10:05:00.000Z";
     await renderHook(() => useStaffNotices());
-    await emit(
-      action({ action: "removed", until: "2026-11-24T10:05:00.000Z" }),
-    );
-    expect(mockSystem).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Moved out of the space" }),
-    );
+    await emit(action({ action: "removed", until }));
+    expect(mockSystem).toHaveBeenCalledWith({
+      title: "Moved out of the space",
+      // The same formatter, so the test holds in any time zone.
+      message: `A staff member moved you out. You can ask to enter again at ${formatTime(until)}.`,
+    });
+  });
+
+  it("gives no time when staff set none", async () => {
+    await renderHook(() => useStaffNotices());
+    await emit(action({ action: "removed", until: null }));
+    expect(mockSystem).toHaveBeenCalledWith({
+      title: "Moved out of the space",
+      message: "A staff member moved you out.",
+    });
   });
 
   it("is quiet about what staff do to other people", async () => {

@@ -1,12 +1,9 @@
 import { cn } from "@shared/utils/style";
 import {
-  Hand,
   Lock,
   LogOut,
   Mic,
   MicOff,
-  MoreHorizontal,
-  Smile,
   Video,
   VideoOff,
 } from "lucide-react-native";
@@ -21,15 +18,12 @@ import {
   useLeaveSpace,
   useMicToggle,
 } from "../hooks";
-import { MicBlockedSheet } from "./MicBlockedSheet";
+import { MediaBlockedSheet } from "./MediaBlockedSheet";
 
 const StyledMic = withUniwind(Mic);
 const StyledMicOff = withUniwind(MicOff);
 const StyledVideo = withUniwind(Video);
 const StyledVideoOff = withUniwind(VideoOff);
-const StyledHand = withUniwind(Hand);
-const StyledSmile = withUniwind(Smile);
-const StyledMore = withUniwind(MoreHorizontal);
 const StyledLogOut = withUniwind(LogOut);
 const StyledLock = withUniwind(Lock);
 
@@ -83,13 +77,12 @@ export function RoomControls() {
   const camera = useCameraToggle();
   const CameraIcon =
     camera.cameraEnabled && canPublish ? StyledVideo : StyledVideoOff;
-  const [handRaised, setHandRaised] = React.useState(false);
   const MicIcon = micEnabled && canPublish ? StyledMic : StyledMicOff;
   const { bottom } = useSafeAreaInsets();
 
   return (
     <View
-      className="flex-row items-center justify-between rounded-t-3xl bg-text-on-accent px-4 pt-3"
+      className="flex-row items-center justify-center gap-6 rounded-t-3xl bg-text-on-accent px-4 pt-3"
       style={{ paddingBottom: Math.max(bottom, 16) + 8 }}
     >
       <RoundControl
@@ -113,30 +106,17 @@ export function RoomControls() {
         <CameraIcon colorClassName="accent-text-on-dark" size={20} />
       </RoundControl>
       <RoundControl
-        label={handRaised ? "Lower hand" : "Raise hand"}
-        onPress={() => setHandRaised((raised) => !raised)}
-        className={handRaised ? "bg-action-accent" : "bg-action-accent/90"}
-      >
-        <StyledHand colorClassName="accent-text-primary" size={20} />
-      </RoundControl>
-      <RoundControl label="React" disabled>
-        <StyledSmile colorClassName="accent-text-on-dark" size={20} />
-      </RoundControl>
-      <RoundControl label="More" disabled>
-        <StyledMore colorClassName="accent-text-on-dark" size={20} />
-      </RoundControl>
-      <RoundControl
         label="Leave space"
         onPress={leave}
         className="bg-status-live"
       >
         <StyledLogOut colorClassName="accent-text-on-dark" size={20} />
       </RoundControl>
-      <MicBlockedSheet
+      <MediaBlockedSheet
         visible={permissionDenied}
         onDismiss={dismissPermissionDenied}
       />
-      <MicBlockedSheet
+      <MediaBlockedSheet
         kind="camera"
         visible={camera.permissionDenied}
         onDismiss={camera.dismissPermissionDenied}

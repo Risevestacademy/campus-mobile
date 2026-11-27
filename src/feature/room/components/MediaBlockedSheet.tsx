@@ -1,10 +1,10 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "@shared/components";
 import { Button, Text } from "@shared/components/atoms";
-import React from "react";
+import { useSheetVisibility } from "@shared/hooks/ui/useSheetVisibility";
 import { Linking } from "react-native";
 
-export function MicBlockedSheet({
+/** Says Campus isn't allowed the microphone or camera, and where to fix it. */
+export function MediaBlockedSheet({
   visible,
   onDismiss,
   kind = "microphone",
@@ -13,12 +13,7 @@ export function MicBlockedSheet({
   onDismiss: () => void;
   kind?: "microphone" | "camera";
 }) {
-  const ref = React.useRef<BottomSheetModal>(null);
-
-  React.useEffect(() => {
-    if (visible) ref.current?.present();
-    else ref.current?.dismiss();
-  }, [visible]);
+  const ref = useSheetVisibility(visible);
 
   return (
     <BottomSheet ref={ref} onDismiss={onDismiss}>

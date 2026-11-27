@@ -11,8 +11,8 @@ import {
   RoomControls,
   RoomHeader,
 } from "../components";
+import { useSpaceCallContext } from "../context/spaceCall";
 import { useRoomConnection, useRoomParticipants } from "../hooks";
-import { useSpaceCallContext } from "../providers";
 
 function RoomBody() {
   const people = useRoomParticipants().length;

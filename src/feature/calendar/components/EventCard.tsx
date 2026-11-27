@@ -1,8 +1,8 @@
 import { Button, Pill, Text } from "@shared/components/atoms";
+import { formatTime } from "@shared/helpers/time";
 import { Video } from "lucide-react-native";
 import { View } from "react-native";
 
-import { formatTime } from "../helpers";
 import type { CalendarEvent } from "../types";
 import { TimeBlock } from "./TimeBlock";
 

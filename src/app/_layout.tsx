@@ -1,4 +1,5 @@
 import "../global.css";
+import "@core/media/bootstrap";
 
 import { registerSessionExpirationHandler } from "@core/api";
 import { GOOGLE_SIGN_IN_CONFIG } from "@core/auth/googleSignIn";
@@ -9,10 +10,8 @@ import {
   SpaceRoomHost,
 } from "@features/room";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import { registerGlobals } from "@livekit/react-native";
 import { Toast } from "@shared/components/atoms";
 import { MeetingJoinProvider } from "@shared/hooks/ui/useMeetingJoin";
-import { polyfillAbortReason } from "@shared/lib/abortReason";
 import { queryClient } from "@shared/lib/react-query";
 import { applySafeAreaInsets } from "@shared/lib/safeAreaInsets";
 import { useAppearanceStore } from "@store/appearance";
@@ -29,10 +28,6 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 import { useResolveClassNames } from "uniwind";
-
-registerGlobals();
-// After LiveKit's globals: its cancelled joins read `signal.reason`.
-polyfillAbortReason();
 
 GoogleOneTapSignIn.configure(GOOGLE_SIGN_IN_CONFIG);
 

@@ -1,5 +1,5 @@
 import { useCurrentCall } from "@features/campus";
-import { MicBlockedSheet, useCallMute } from "@features/room";
+import { MediaBlockedSheet, useCallMute } from "@features/room";
 import { FloatingCall } from "@shared/components";
 import { Tabs } from "expo-router";
 import { PlatformPressable } from "expo-router/build/react-navigation";
@@ -167,7 +167,7 @@ export default function TabsLayout() {
         />
       </Tabs>
       <FloatingCall call={call} bottomOffset={tabBarHeight + 10} />
-      <MicBlockedSheet
+      <MediaBlockedSheet
         visible={mute.permissionDenied}
         onDismiss={mute.dismissPermissionDenied}
       />

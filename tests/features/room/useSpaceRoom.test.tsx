@@ -25,7 +25,7 @@ const mockCtx = {
   refresh: jest.fn(),
 };
 
-jest.mock("../../../src/feature/room/providers/SpaceCallProvider", () => ({
+jest.mock("../../../src/feature/room/context/spaceCall", () => ({
   useSpaceCallContext: () => mockCtx,
 }));
 
