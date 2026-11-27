@@ -1,5 +1,4 @@
 import { cn } from "@shared/utils/style";
-import { useRouter } from "expo-router";
 import {
   Hand,
   Lock,
@@ -16,7 +15,12 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
-import { useCameraToggle, useMicToggle } from "../hooks";
+import {
+  useCameraOffOnBlur,
+  useCameraToggle,
+  useLeaveSpace,
+  useMicToggle,
+} from "../hooks";
 import { MicBlockedSheet } from "./MicBlockedSheet";
 
 const StyledMic = withUniwind(Mic);
@@ -67,7 +71,8 @@ function RoundControl({
 }
 
 export function RoomControls() {
-  const router = useRouter();
+  const leave = useLeaveSpace();
+  useCameraOffOnBlur();
   const {
     micEnabled,
     toggleMic,
@@ -122,7 +127,7 @@ export function RoomControls() {
       </RoundControl>
       <RoundControl
         label="Leave space"
-        onPress={() => router.back()}
+        onPress={leave}
         className="bg-status-live"
       >
         <StyledLogOut colorClassName="accent-text-on-dark" size={20} />
