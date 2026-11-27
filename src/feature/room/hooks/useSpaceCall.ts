@@ -109,14 +109,6 @@ export function useSpaceCall(): SpaceCall {
             return;
           }
           case "call":
-            if (__DEV__ && message.call) {
-              // Never the raw token: only the claims, to debug "invalid token".
-              console.warn(
-                "[call]",
-                message.call.url,
-                decodeClaims(message.call.token),
-              );
-            }
             setState((s) => ({
               ...s,
               call: message.call,

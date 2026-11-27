@@ -12,12 +12,7 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
-import {
-  useCameraOffOnBlur,
-  useCameraToggle,
-  useLeaveSpace,
-  useMicToggle,
-} from "../hooks";
+import { useCameraOffOnBlur, useLeaveSpace, useMediaToggle } from "../hooks";
 import { MediaBlockedSheet } from "./MediaBlockedSheet";
 
 const StyledMic = withUniwind(Mic);
@@ -67,17 +62,12 @@ function RoundControl({
 export function RoomControls() {
   const leave = useLeaveSpace();
   useCameraOffOnBlur();
-  const {
-    micEnabled,
-    toggleMic,
-    canPublish,
-    permissionDenied,
-    dismissPermissionDenied,
-  } = useMicToggle();
-  const camera = useCameraToggle();
+  const mic = useMediaToggle("microphone");
+  const camera = useMediaToggle("camera");
+  const { canPublish } = mic;
+  const MicIcon = mic.enabled && canPublish ? StyledMic : StyledMicOff;
   const CameraIcon =
-    camera.cameraEnabled && canPublish ? StyledVideo : StyledVideoOff;
-  const MicIcon = micEnabled && canPublish ? StyledMic : StyledMicOff;
+    camera.enabled && canPublish ? StyledVideo : StyledVideoOff;
   const { bottom } = useSafeAreaInsets();
 
   return (
@@ -86,21 +76,21 @@ export function RoomControls() {
       style={{ paddingBottom: Math.max(bottom, 16) + 8 }}
     >
       <RoundControl
-        label={micEnabled ? "Mute microphone" : "Unmute microphone"}
+        label={mic.enabled ? "Mute microphone" : "Unmute microphone"}
         disabled={!canPublish}
         locked={!canPublish}
-        onPress={() => void toggleMic()}
-        className={micEnabled && canPublish ? "bg-action-primary" : undefined}
+        onPress={() => void mic.toggle()}
+        className={mic.enabled && canPublish ? "bg-action-primary" : undefined}
       >
         <MicIcon colorClassName="accent-text-on-dark" size={20} />
       </RoundControl>
       <RoundControl
-        label={camera.cameraEnabled ? "Turn camera off" : "Turn camera on"}
+        label={camera.enabled ? "Turn camera off" : "Turn camera on"}
         disabled={!canPublish}
         locked={!canPublish}
-        onPress={() => void camera.toggleCamera()}
+        onPress={() => void camera.toggle()}
         className={
-          camera.cameraEnabled && canPublish ? "bg-action-primary" : undefined
+          camera.enabled && canPublish ? "bg-action-primary" : undefined
         }
       >
         <CameraIcon colorClassName="accent-text-on-dark" size={20} />
@@ -113,8 +103,8 @@ export function RoomControls() {
         <StyledLogOut colorClassName="accent-text-on-dark" size={20} />
       </RoundControl>
       <MediaBlockedSheet
-        visible={permissionDenied}
-        onDismiss={dismissPermissionDenied}
+        visible={mic.permissionDenied}
+        onDismiss={mic.dismissPermissionDenied}
       />
       <MediaBlockedSheet
         kind="camera"

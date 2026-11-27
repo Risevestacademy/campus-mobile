@@ -4,8 +4,8 @@ import { useCallMute } from "../../../src/feature/room/hooks/useCallMute";
 
 const mockMic = {
   canPublish: true,
-  micEnabled: true,
-  toggleMic: jest.fn(),
+  enabled: true,
+  toggle: jest.fn(),
   permissionDenied: false,
   dismissPermissionDenied: jest.fn(),
 };
@@ -17,8 +17,8 @@ jest.mock("@livekit/react-native", () => ({
 jest.mock("livekit-client", () => ({
   ConnectionState: { Connected: "connected", Disconnected: "disconnected" },
 }));
-jest.mock("../../../src/feature/room/hooks/useMicToggle", () => ({
-  useMicToggle: () => mockMic,
+jest.mock("../../../src/feature/room/hooks/useMediaToggle", () => ({
+  useMediaToggle: () => mockMic,
 }));
 
 describe("useCallMute", () => {
@@ -26,7 +26,7 @@ describe("useCallMute", () => {
     jest.clearAllMocks();
     mockConnection = "connected";
     mockMic.canPublish = true;
-    mockMic.micEnabled = true;
+    mockMic.enabled = true;
     mockMic.permissionDenied = false;
   });
 
@@ -34,7 +34,7 @@ describe("useCallMute", () => {
     const { result, rerender } = await renderHook(() => useCallMute());
     expect(result.current.muted).toBe(false);
 
-    mockMic.micEnabled = false;
+    mockMic.enabled = false;
     await rerender({});
     expect(result.current.muted).toBe(true);
   });
@@ -44,7 +44,7 @@ describe("useCallMute", () => {
     expect(result.current.canToggle).toBe(true);
 
     result.current.toggle();
-    expect(mockMic.toggleMic).toHaveBeenCalledTimes(1);
+    expect(mockMic.toggle).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing, rather than fail as a denied permission, when not connected", async () => {
@@ -53,7 +53,7 @@ describe("useCallMute", () => {
     expect(result.current.canToggle).toBe(false);
 
     result.current.toggle();
-    expect(mockMic.toggleMic).not.toHaveBeenCalled();
+    expect(mockMic.toggle).not.toHaveBeenCalled();
   });
 
   it("does nothing when you may not speak", async () => {
@@ -62,7 +62,7 @@ describe("useCallMute", () => {
     expect(result.current.canToggle).toBe(false);
 
     result.current.toggle();
-    expect(mockMic.toggleMic).not.toHaveBeenCalled();
+    expect(mockMic.toggle).not.toHaveBeenCalled();
   });
 
   it("passes on a denied microphone permission", async () => {
