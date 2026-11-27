@@ -151,6 +151,51 @@ describe("useSpaceCall", () => {
     },
   );
 
+  it("keeps the call through a rejoin, until world sends the next", async () => {
+    const { result } = await arrive();
+    await emit({ type: "nearby", userIds: ["ada"] });
+
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    expect(result.current.call?.room).toBe("library");
+    expect(result.current.inSync).toBe(true);
+
+    await emit({ type: "call", call: call("library") });
+    expect(result.current.inSync).toBe(true);
+    // Heard before the rejoin still counts: no disconnect in between.
+    expect(result.current.heard).toBe(true);
+  });
+
+  it("isn't in sync if you step before the new socket's call", async () => {
+    const { result } = await arrive();
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+
+    await emit({ type: "spaceChanged", userId: "me", spaceKey: "studio" });
+
+    expect(result.current.inSync).toBe(false);
+  });
+
+  it.each([
+    ["only watches", { userId: "me", mode: "watcher" }],
+    ["is somebody else's", { userId: "bo", mode: "avatar" }],
+  ])("drops the call when the new socket %s", async (_, welcome) => {
+    const { result } = await arrive();
+
+    await emit({ type: "welcome", ...welcome });
+
+    expect(result.current.call).toBeNull();
+  });
+
+  it("forgets the call once the socket is gone for good", async () => {
+    const { result, rerender } = await arrive();
+    mockWs.status = "idle";
+    await rerender({});
+
+    mockWs.status = "connecting";
+    await rerender({});
+
+    expect(result.current.call).toBeNull();
+  });
+
   it("asks world for fresh credentials by rejoining", async () => {
     const { result } = await arrive();
 

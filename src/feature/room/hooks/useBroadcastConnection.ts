@@ -20,8 +20,10 @@ export function useBroadcastConnection(call: BroadcastCall | null) {
   // Failures since the last time it got in, for the backoff.
   const [failures, setFailures] = React.useState(0);
   const [waiting, setWaiting] = React.useState(false);
+  // A token past its window: nothing to try until world sends the next.
+  const [spentToken, setSpentToken] = React.useState<string | null>(null);
 
-  const connect = call !== null && !waiting;
+  const connect = call !== null && !waiting && call.token !== spentToken;
   const roomKey = call ? `${call.room}#${attempt}` : null;
 
   // A disconnect from leaving on purpose (no call any more, the next try)
@@ -40,6 +42,7 @@ export function useBroadcastConnection(call: BroadcastCall | null) {
       setWaiting(false);
       if (Date.now() >= joinDeadline(call.token)) {
         // World answers with a new `broadcast`, which this then joins.
+        setSpentToken(call.token);
         rejoin();
       } else {
         setAttempt((a) => a + 1);

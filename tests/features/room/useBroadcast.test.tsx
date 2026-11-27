@@ -55,6 +55,26 @@ describe("useBroadcastCall", () => {
     expect(result.current?.room).toBe("cohort-1-broadcast");
   });
 
+  it("keeps the room through a rejoin of the same avatar", async () => {
+    const { result } = await renderHook(() => useBroadcastCall());
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    await emit({ type: "broadcast", call: broadcast() });
+
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+
+    expect(result.current?.room).toBe("cohort-1-broadcast");
+  });
+
+  it("leaves it when the new socket only watches", async () => {
+    const { result } = await renderHook(() => useBroadcastCall());
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    await emit({ type: "broadcast", call: broadcast() });
+
+    await emit({ type: "welcome", userId: "me", mode: "watcher" });
+
+    expect(result.current).toBeNull();
+  });
+
   it.each(["watching", "replaced", "welcome"])(
     "leaves the broadcast room on %s",
     async (type) => {
@@ -141,14 +161,29 @@ describe("useBroadcastConnection", () => {
   });
 
   it("gets fresh credentials once the token can't get back in", async () => {
-    const { result } = await renderHook(() =>
-      useBroadcastConnection(broadcast(1)),
-    );
+    const expired = broadcast(1);
+    const { result } = await renderHook(() => useBroadcastConnection(expired));
 
     await act(() => result.current.onDisconnected());
     await advance(BROADCAST_RETRY_MS[0]!);
 
     expect(mockWs.rejoin).toHaveBeenCalledTimes(1);
+    // The old token isn't tried again while the next is on its way.
+    expect(result.current.connect).toBe(false);
+  });
+
+  it("joins with the fresh credentials when they arrive", async () => {
+    const { result, rerender } = await renderHook(
+      ({ call }: { call: ReturnType<typeof broadcast> }) =>
+        useBroadcastConnection(call),
+      { initialProps: { call: broadcast(1) } },
+    );
+    await act(() => result.current.onDisconnected());
+    await advance(BROADCAST_RETRY_MS[0]!);
+
+    await rerender({ call: broadcast() });
+
+    expect(result.current.connect).toBe(true);
   });
 
   it("doesn't retry after leaving on purpose", async () => {

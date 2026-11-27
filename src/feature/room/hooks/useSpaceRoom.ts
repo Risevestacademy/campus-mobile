@@ -25,7 +25,8 @@ const EXPIRY_MARGIN_MS = 15_000;
  * as `nearby` names somebody, in a whole-room space straight away. A space
  * screen being open (`open`) joins too. The microphone stays off.
  *
- * `useRoomJoin` joins once per token and try.
+ * `useRoomJoin` joins once per token and try. Once in, fresh credentials for
+ * the same room change nothing.
  */
 export function useSpaceRoom(room: Room) {
   const { call, inSync, heard, joinBy, refresh } = useSpaceCallContext();
@@ -40,7 +41,16 @@ export function useSpaceRoom(room: Room) {
   const token = call?.token ?? null;
   const url = call?.url ?? null;
   const proximity = call?.hearing === "proximity";
-  const key = token ? `${token}#${attempt}` : null;
+  // What a join is for: the room, and how it's heard.
+  const target = JSON.stringify([url, call?.room, call?.hearing]);
+  // A token that already let you in doesn't need replacing: while the call is
+  // for the same room, stay on the join you have.
+  const held = outcome?.phase === "connected" && outcome.key.startsWith(target);
+  const key = held
+    ? outcome.key
+    : token
+      ? `${target}${token}#${attempt}`
+      : null;
   const settled = outcome && outcome.key === key ? outcome.phase : null;
 
   // Marks the token too old once its join window closes, even while idle.
@@ -58,7 +68,7 @@ export function useSpaceRoom(room: Room) {
     inSync &&
     !watching &&
     (!proximity || heard || openScreens > 0);
-  // A token that already let you in doesn't need replacing.
+  // An expired token only matters when it has yet to let you in.
   const expired =
     token !== null && expiredToken === token && settled !== "connected";
 

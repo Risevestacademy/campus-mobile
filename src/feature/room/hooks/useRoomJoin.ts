@@ -83,6 +83,10 @@ export function useRoomJoin({
       // Ours: leaving, a new token or try, or nothing left to join.
       current = false;
       room.off(RoomEvent.Disconnected, onDisconnected);
+      // No longer in. A failure or a drop stays, for the caller to show.
+      setOutcome((prev) =>
+        prev?.key === joinKey && prev.phase === "connected" ? null : prev,
+      );
       left.current = room.disconnect().catch((error: unknown) => {
         console.warn(`[${label}] couldn't leave:`, error);
       });
