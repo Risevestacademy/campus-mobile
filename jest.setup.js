@@ -140,6 +140,7 @@ jest.mock("livekit-client", () => {
     RoomEvent: {
       Connected: "connected",
       Disconnected: "disconnected",
+      LocalTrackPublished: "localTrackPublished",
     },
     ConnectionState: {
       Disconnected: "disconnected",
