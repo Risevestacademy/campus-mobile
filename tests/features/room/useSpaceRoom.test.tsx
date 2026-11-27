@@ -29,10 +29,14 @@ jest.mock("../../../src/feature/room/providers/SpaceCallProvider", () => ({
   useSpaceCallContext: () => mockCtx,
 }));
 
-function callIn(hearing: "room" | "proximity", token = "token-1") {
+function callIn(
+  hearing: "room" | "proximity",
+  token = "token-1",
+  room = "library",
+) {
   mockCtx.call = {
     url: "wss://media.example",
-    room: "library",
+    room,
     token,
     hearing,
   };
@@ -134,10 +138,38 @@ describe("useSpaceRoom", () => {
     callIn("room");
     const { rerender } = await renderHook(() => useSpaceRoom(room));
 
-    callIn("room", "token-2");
+    callIn("room", "token-2", "studio");
     await rerender({});
+    await settle();
 
     expect(room.disconnect).toHaveBeenCalledTimes(1);
+    expect(room.connect).toHaveBeenLastCalledWith(
+      "wss://media.example",
+      "token-2",
+      { autoSubscribe: true },
+    );
+  });
+
+  it("isn't failed by the last room's disconnect arriving late", async () => {
+    // As LiveKit does it: `disconnect` awaits before it emits Disconnected.
+    room.disconnect.mockImplementation(
+      () =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            room.emit(RoomEvent.Disconnected);
+            resolve();
+          }, 0),
+        ),
+    );
+    callIn("room");
+    const { result, rerender } = await renderHook(() => useSpaceRoom(room));
+    await settle();
+
+    callIn("room", "token-2", "studio");
+    await rerender({});
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
+
+    expect(result.current.phase).toBe("connected");
     expect(room.connect).toHaveBeenLastCalledWith(
       "wss://media.example",
       "token-2",

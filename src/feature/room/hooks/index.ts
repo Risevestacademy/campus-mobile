@@ -8,6 +8,7 @@ export * from "./useCanPublish";
 export * from "./useMicToggle";
 export * from "./useProximitySubscriptions";
 export * from "./useRoomConnection";
+export * from "./useRoomJoin";
 export * from "./useRoomParticipants";
 export * from "./useSpaceCall";
 export * from "./useSpaceRoom";
