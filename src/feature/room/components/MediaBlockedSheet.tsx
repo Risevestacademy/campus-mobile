@@ -13,10 +13,10 @@ export function MediaBlockedSheet({
   onDismiss: () => void;
   kind?: "microphone" | "camera";
 }) {
-  const ref = useSheetVisibility(visible);
+  const { ref, onDismiss: dismissed } = useSheetVisibility(visible, onDismiss);
 
   return (
-    <BottomSheet ref={ref} onDismiss={onDismiss}>
+    <BottomSheet ref={ref} onDismiss={dismissed}>
       <Text variant="h4">Campus can&apos;t use your {kind}</Text>
       <Text color="secondary">
         {kind === "microphone"
