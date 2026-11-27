@@ -5,6 +5,7 @@ import React from "react";
 import {
   useAudioSession,
   useBroadcastDucking,
+  useCameraOffOnBackground,
   useProximitySubscriptions,
   useSpaceRoom,
 } from "../hooks";
@@ -43,6 +44,7 @@ function SpaceAudio() {
 export function SpaceRoomHost({ children }: { children: React.ReactNode }) {
   const [room] = React.useState(() => new Room());
   const spaceRoom = useSpaceRoom(room);
+  useCameraOffOnBackground(room);
   const inCall =
     spaceRoom.phase === "connecting" || spaceRoom.phase === "connected";
 

@@ -4,6 +4,7 @@ export * from "./useBroadcastConnection";
 export * from "./useBroadcastDucking";
 export * from "./useBroadcastSync";
 export * from "./useCallMute";
+export * from "./useCameraOffOnBackground";
 export * from "./useCameraOffOnBlur";
 export * from "./useCameraToggle";
 export * from "./useCanPublish";
