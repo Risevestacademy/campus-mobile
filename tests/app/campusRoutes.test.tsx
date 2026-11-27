@@ -1,4 +1,8 @@
-import { SpaceCallProvider, SpaceRoomHost } from "@features/room";
+import {
+  BroadcastHost,
+  SpaceCallProvider,
+  SpaceRoomHost,
+} from "@features/room";
 import { render, screen } from "@testing-library/react-native";
 import React from "react";
 
@@ -32,9 +36,11 @@ describe("campus routes", () => {
   it("renders the space detail route", async () => {
     await render(
       <SpaceCallProvider>
-        <SpaceRoomHost>
-          <SpaceIndex />
-        </SpaceRoomHost>
+        <BroadcastHost>
+          <SpaceRoomHost>
+            <SpaceIndex />
+          </SpaceRoomHost>
+        </BroadcastHost>
       </SpaceCallProvider>,
     );
 

@@ -4,7 +4,7 @@ import { registerSessionExpirationHandler } from "@core/api";
 import { GOOGLE_SIGN_IN_CONFIG } from "@core/auth/googleSignIn";
 import { RealtimeProvider } from "@core/realtime";
 import {
-  BroadcastRoom,
+  BroadcastHost,
   SpaceCallProvider,
   SpaceRoomHost,
 } from "@features/room";
@@ -71,27 +71,26 @@ export default function RootLayout() {
                   <KeyboardProvider>
                     <StatusBar style={"dark"} />
                     <SpaceCallProvider>
-                      {/* Around the screens: the space call runs app-wide,
-                          and every screen reads it through LiveKit's hooks. */}
-                      <SpaceRoomHost>
-                        <Stack
-                          screenOptions={{
-                            headerShown: false,
-                            contentStyle,
-                            animation: "fade",
-                          }}
-                        >
-                          <Stack.Protected guard={canAccessAuth}>
-                            <Stack.Screen name="(auth)" />
-                          </Stack.Protected>
-                          <Stack.Protected guard={canAccessApp}>
-                            <Stack.Screen name="(app)" />
-                          </Stack.Protected>
-                        </Stack>
-                      </SpaceRoomHost>
-                      {/* Beside the screens, not around them: you stay in the
-                          broadcast room wherever you go, in its own room. */}
-                      <BroadcastRoom />
+                      {/* Around the screens: both calls run app-wide. You
+                          stay in the broadcast room wherever you go. */}
+                      <BroadcastHost>
+                        <SpaceRoomHost>
+                          <Stack
+                            screenOptions={{
+                              headerShown: false,
+                              contentStyle,
+                              animation: "fade",
+                            }}
+                          >
+                            <Stack.Protected guard={canAccessAuth}>
+                              <Stack.Screen name="(auth)" />
+                            </Stack.Protected>
+                            <Stack.Protected guard={canAccessApp}>
+                              <Stack.Screen name="(app)" />
+                            </Stack.Protected>
+                          </Stack>
+                        </SpaceRoomHost>
+                      </BroadcastHost>
                     </SpaceCallProvider>
                     <Toast />
                   </KeyboardProvider>

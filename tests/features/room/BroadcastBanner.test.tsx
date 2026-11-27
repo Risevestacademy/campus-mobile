@@ -1,9 +1,8 @@
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { BroadcastBanner } from "../../../src/feature/room/components/BroadcastBanner";
-import { useBroadcastStore } from "../../../src/feature/room/store/broadcast";
 
 const mockToastError = jest.fn();
 
@@ -20,8 +19,25 @@ jest.mock("@shared/components/atoms", () => ({
   },
 }));
 
-const setMicrophoneEnabled = jest.fn();
-const room = { localParticipant: { setMicrophoneEnabled } };
+const mockSetMicrophoneEnabled = jest.fn();
+
+const mockNobody = {
+  connected: true,
+  canSpeak: false,
+  speakers: [] as string[],
+  speaking: false,
+};
+let mockBroadcast = mockNobody;
+
+// What the room reports is `useBroadcast`'s own test.
+jest.mock("../../../src/feature/room/hooks/useBroadcast", () => ({
+  useBroadcast: () => ({
+    ...mockBroadcast,
+    room: {
+      localParticipant: { setMicrophoneEnabled: mockSetMicrophoneEnabled },
+    },
+  }),
+}));
 
 function knowPlayers() {
   useWorldStore
@@ -47,28 +63,38 @@ function knowPlayers() {
   } as unknown as ServerMessage);
 }
 
-const sync = (
-  next: Parameters<ReturnType<typeof useBroadcastStore.getState>["sync"]>[0],
-) => act(() => useBroadcastStore.getState().sync(next));
+/** Renders the banner for the broadcast room as `next` has it. */
+async function show(next: Partial<typeof mockNobody>) {
+  mockBroadcast = { ...mockBroadcast, ...next };
+  const view = await render(<BroadcastBanner />);
+  return async (change: Partial<typeof mockNobody>) => {
+    mockBroadcast = { ...mockBroadcast, ...change };
+    await view.rerender(<BroadcastBanner />);
+  };
+}
 
 describe("BroadcastBanner", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useBroadcastStore.getState().reset();
+    mockBroadcast = mockNobody;
     useWorldStore.getState().reset();
     knowPlayers();
   });
 
   it("stays hidden while nobody broadcasts", async () => {
-    await render(<BroadcastBanner />);
-    await sync({ room: room as never });
+    await show({});
+
+    expect(screen.queryByTestId("broadcast-banner")).toBeNull();
+  });
+
+  it("offers an admin nothing until the room is joined", async () => {
+    await show({ connected: false, canSpeak: true });
 
     expect(screen.queryByTestId("broadcast-banner")).toBeNull();
   });
 
   it("says who is broadcasting, with nothing to mute", async () => {
-    await render(<BroadcastBanner />);
-    await sync({ room: room as never, speakers: ["ada"] });
+    await show({ speakers: ["ada"] });
 
     expect(screen.getByText("Ada")).toBeTruthy();
     expect(screen.getByText("LIVE")).toBeTruthy();
@@ -76,23 +102,21 @@ describe("BroadcastBanner", () => {
   });
 
   it("lets an admin start and end their own broadcast", async () => {
-    await render(<BroadcastBanner />);
-    await sync({ room: room as never, canSpeak: true });
+    const change = await show({ canSpeak: true });
 
     await fireEvent.press(screen.getByLabelText("Broadcast to campus"));
-    expect(setMicrophoneEnabled).toHaveBeenLastCalledWith(true);
+    expect(mockSetMicrophoneEnabled).toHaveBeenLastCalledWith(true);
 
-    await sync({ speaking: true });
+    await change({ speaking: true });
     expect(screen.getByText("You")).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText("End your broadcast"));
-    expect(setMicrophoneEnabled).toHaveBeenLastCalledWith(false);
+    expect(mockSetMicrophoneEnabled).toHaveBeenLastCalledWith(false);
   });
 
   it("says so when the microphone can't be used", async () => {
-    setMicrophoneEnabled.mockRejectedValueOnce(new Error("denied"));
-    await render(<BroadcastBanner />);
-    await sync({ room: room as never, canSpeak: true });
+    mockSetMicrophoneEnabled.mockRejectedValueOnce(new Error("denied"));
+    await show({ canSpeak: true });
 
     await fireEvent.press(screen.getByLabelText("Broadcast to campus"));
 
