@@ -1,9 +1,8 @@
-import {
-  BottomSheetFlatList,
-  type BottomSheetModal,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetFlatList } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "@shared/components";
 import { Text, TextField } from "@shared/components/atoms";
+import { formatTime } from "@shared/helpers/time";
+import { useSheetVisibility } from "@shared/hooks/ui/useSheetVisibility";
 import { cn } from "@shared/utils/style";
 import { useChatStore } from "@store/chat";
 import { Send } from "lucide-react-native";
@@ -18,14 +17,6 @@ import { type ChatMessage, MAX_CHAT_LENGTH, useRoomChat } from "../hooks";
 
 const StyledSend = withUniwind(Send);
 const SNAP_POINTS = ["75%"];
-
-function formatTime(timestamp: number) {
-  return new Date(timestamp).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
 
 function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.isLocal;
@@ -67,7 +58,6 @@ export function RoomChatSheet() {
   const open = useChatStore((state) => state.open);
   const { messages, send, connected } = useRoomChat();
   const { bottom } = useSafeAreaInsets();
-  const ref = React.useRef<BottomSheetModal>(null);
   // Negative while the keyboard is up. The sheet sits on the bottom edge, so
   // padding by the keyboard's height lifts the input above it. (gorhom's own
   // handling and keyboard-controller's KeyboardAvoidingView both miss here:
@@ -85,20 +75,11 @@ export function RoomChatSheet() {
   const data = React.useMemo(() => [...messages].reverse(), [messages]);
   const canSend = connected && draft.trim() !== "";
 
-  // gorhom gets stuck "dismissing" if dismiss() is called on a modal that
-  // isn't showing (never presented, or already closed by a swipe or the back
-  // button, which reports through onDismiss). The next present() then never
-  // shows it. So only dismiss a sheet this effect presented and nobody closed.
-  const presented = React.useRef(false);
-  React.useEffect(() => {
-    if (open) {
-      presented.current = true;
-      ref.current?.present();
-    } else if (presented.current) {
-      presented.current = false;
-      ref.current?.dismiss();
-    }
-  }, [open]);
+  const close = React.useCallback(() => {
+    setDraft("");
+    useChatStore.getState().setOpen(false);
+  }, []);
+  const { ref, onDismiss } = useSheetVisibility(open, close);
 
   const submit = () => {
     if (!canSend) return;
@@ -118,11 +99,7 @@ export function RoomChatSheet() {
       enableContentPanningGesture={false}
       enableOverDrag={false}
       enableBlurKeyboardOnGesture
-      onDismiss={() => {
-        presented.current = false;
-        setDraft("");
-        useChatStore.getState().setOpen(false);
-      }}
+      onDismiss={onDismiss}
     >
       <Animated.View style={lift}>
         <BottomSheetFlatList
