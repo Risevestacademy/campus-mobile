@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 import { useShallow } from "zustand/react/shallow";
 
-import { useBroadcastStore } from "../store/broadcast";
+import { useBroadcast } from "../hooks";
 
 const StyledMegaphone = withUniwind(Megaphone);
 const StyledMicOff = withUniwind(MicOff);
@@ -31,19 +31,12 @@ function useSpeakerNames(userIds: string[]) {
  */
 export function BroadcastBanner() {
   const { top } = useSafeAreaInsets();
-  const { room, canSpeak, speakers, speaking } = useBroadcastStore(
-    useShallow((state) => ({
-      room: state.room,
-      canSpeak: state.canSpeak,
-      speakers: state.speakers,
-      speaking: state.speaking,
-    })),
-  );
+  const { room, connected, canSpeak, speakers, speaking } = useBroadcast();
   const names = useSpeakerNames(speakers);
   const [busy, setBusy] = React.useState(false);
 
   const live = speakers.length > 0 || speaking;
-  if (!room || (!live && !canSpeak)) return null;
+  if (!connected || (!live && !canSpeak)) return null;
 
   const toggleBroadcast = async () => {
     setBusy(true);

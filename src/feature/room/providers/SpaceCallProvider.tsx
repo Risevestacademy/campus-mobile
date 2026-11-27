@@ -1,8 +1,7 @@
 import React from "react";
 
-import { type SpaceCall, useSpaceCall } from "../hooks/useSpaceCall";
-
-const SpaceCallContext = React.createContext<SpaceCall | undefined>(undefined);
+import { SpaceCallContext } from "../context/spaceCall";
+import { useSpaceCall } from "../hooks/useSpaceCall";
 
 /**
  * Holds the latest `call` and `nearby` from the world socket. Mounted at the
@@ -17,14 +16,4 @@ export function SpaceCallProvider({ children }: { children: React.ReactNode }) {
       {children}
     </SpaceCallContext.Provider>
   );
-}
-
-export function useSpaceCallContext(): SpaceCall {
-  const value = React.useContext(SpaceCallContext);
-  if (value === undefined) {
-    throw new Error(
-      "useSpaceCallContext must be used inside SpaceCallProvider",
-    );
-  }
-  return value;
 }

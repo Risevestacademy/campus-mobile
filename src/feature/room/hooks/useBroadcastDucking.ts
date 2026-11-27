@@ -1,7 +1,7 @@
 import { useRemoteParticipants } from "@livekit/react-native";
 import React from "react";
 
-import { useBroadcastLive } from "../store/broadcast";
+import { useBroadcast } from "./useBroadcast";
 
 /** How loud the space call stays while a broadcast plays over it. */
 export const DUCKED_VOLUME = 0.3;
@@ -12,7 +12,8 @@ export const DUCKED_VOLUME = 0.3;
  * the broadcast ends. People who join mid-broadcast are lowered too.
  */
 export function useBroadcastDucking() {
-  const live = useBroadcastLive();
+  // Somebody else is broadcasting: play them over the space call.
+  const live = useBroadcast().speakers.length > 0;
   const remotes = useRemoteParticipants();
 
   React.useEffect(() => {

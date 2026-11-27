@@ -1,7 +1,7 @@
 import { useRemoteParticipants } from "@livekit/react-native";
 import React from "react";
 
-import { useSpaceCallContext } from "../providers/SpaceCallProvider";
+import { useSpaceCallContext } from "../context/spaceCall";
 import { userIdFromIdentity } from "./useRoomParticipants";
 
 /**

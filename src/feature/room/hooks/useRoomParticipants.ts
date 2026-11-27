@@ -1,7 +1,7 @@
 import { useParticipants, type VideoTrackProps } from "@livekit/react-native";
 import type { Track } from "livekit-client";
 
-import { useSpaceCallContext } from "../providers/SpaceCallProvider";
+import { useSpaceCallContext } from "../context/spaceCall";
 
 type TrackReference = NonNullable<VideoTrackProps["trackRef"]>;
 

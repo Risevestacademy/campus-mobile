@@ -1,43 +1,61 @@
-import { act, renderHook } from "@testing-library/react-native";
+import { renderHook } from "@testing-library/react-native";
+import type { Room } from "livekit-client";
+import React from "react";
 
+import { BroadcastContext } from "../../../src/feature/room/context/broadcast";
+import { useBroadcast } from "../../../src/feature/room/hooks/useBroadcast";
 import {
   DUCKED_VOLUME,
   useBroadcastDucking,
 } from "../../../src/feature/room/hooks/useBroadcastDucking";
-import { useBroadcastSync } from "../../../src/feature/room/hooks/useBroadcastSync";
-import { useBroadcastStore } from "../../../src/feature/room/store/broadcast";
 
-const mockRoom = { name: "broadcast-room" };
+const mockBroadcastRoom = { name: "broadcast-room" };
 const mockLocal = { isMicrophoneEnabled: false };
-let mockRemotes: {
+type Remote = {
   identity: string;
   isMicrophoneEnabled?: boolean;
   setVolume?: jest.Mock;
-}[] = [];
+};
+let mockBroadcasting: Remote[] = [];
+let mockSpace: Remote[] = [];
 
 jest.mock("@livekit/react-native", () => ({
-  useRoomContext: () => mockRoom,
-  useRemoteParticipants: () => mockRemotes,
+  useConnectionState: () => "connected",
+  // Given a room, it's the broadcast one; otherwise the space call's.
+  useRemoteParticipants: (options?: { room?: unknown }) =>
+    options?.room === mockBroadcastRoom ? mockBroadcasting : mockSpace,
   useLocalParticipant: () => mockLocal,
 }));
 
+function wrapper(canSpeak: boolean) {
+  const value = { room: mockBroadcastRoom as unknown as Room, canSpeak };
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return (
+      <BroadcastContext.Provider value={value}>
+        {children}
+      </BroadcastContext.Provider>
+    );
+  };
+}
+
 beforeEach(() => {
-  mockRemotes = [];
+  mockBroadcasting = [];
+  mockSpace = [];
   mockLocal.isMicrophoneEnabled = false;
-  useBroadcastStore.getState().reset();
 });
 
-describe("useBroadcastSync", () => {
+describe("useBroadcast", () => {
   it("reports whoever has a live microphone in the broadcast room", async () => {
-    mockRemotes = [
+    mockBroadcasting = [
       { identity: "ada:1", isMicrophoneEnabled: true },
       { identity: "bo:1", isMicrophoneEnabled: false },
     ];
 
-    await renderHook(() => useBroadcastSync(false));
+    const { result } = await renderHook(() => useBroadcast(), {
+      wrapper: wrapper(false),
+    });
 
-    expect(useBroadcastStore.getState()).toMatchObject({
-      room: mockRoom,
+    expect(result.current).toMatchObject({
       canSpeak: false,
       speakers: ["ada"],
       speaking: false,
@@ -47,40 +65,28 @@ describe("useBroadcastSync", () => {
   it("knows when you, an admin, are broadcasting", async () => {
     mockLocal.isMicrophoneEnabled = true;
 
-    await renderHook(() => useBroadcastSync(true));
-
-    expect(useBroadcastStore.getState()).toMatchObject({
-      canSpeak: true,
-      speaking: true,
+    const { result } = await renderHook(() => useBroadcast(), {
+      wrapper: wrapper(true),
     });
-  });
 
-  it("clears it all on leaving the room", async () => {
-    mockRemotes = [{ identity: "ada:1", isMicrophoneEnabled: true }];
-    const { unmount } = await renderHook(() => useBroadcastSync(true));
-
-    await unmount();
-
-    expect(useBroadcastStore.getState()).toMatchObject({
-      room: null,
-      canSpeak: false,
-      speakers: [],
-    });
+    expect(result.current).toMatchObject({ canSpeak: true, speaking: true });
   });
 });
 
 describe("useBroadcastDucking", () => {
   it("plays the space call quieter while somebody broadcasts, then back up", async () => {
     const ada = { identity: "ada:1", setVolume: jest.fn() };
-    mockRemotes = [ada];
-    const { rerender } = await renderHook(() => useBroadcastDucking());
+    mockSpace = [ada];
+    const { rerender } = await renderHook(() => useBroadcastDucking(), {
+      wrapper: wrapper(false),
+    });
     expect(ada.setVolume).toHaveBeenLastCalledWith(1);
 
-    await act(() => useBroadcastStore.getState().sync({ speakers: ["cy"] }));
+    mockBroadcasting = [{ identity: "cy:1", isMicrophoneEnabled: true }];
     await rerender({});
     expect(ada.setVolume).toHaveBeenLastCalledWith(DUCKED_VOLUME);
 
-    await act(() => useBroadcastStore.getState().sync({ speakers: [] }));
+    mockBroadcasting = [];
     await rerender({});
     expect(ada.setVolume).toHaveBeenLastCalledWith(1);
   });

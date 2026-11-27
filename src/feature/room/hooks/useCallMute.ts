@@ -1,7 +1,7 @@
 import { useConnectionState } from "@livekit/react-native";
 import { ConnectionState } from "livekit-client";
 
-import { useMicToggle } from "./useMicToggle";
+import { useMediaToggle } from "./useMediaToggle";
 
 /**
  * Mute for the floating call, which shows on every tab. It is the same mic the
@@ -14,14 +14,14 @@ import { useMicToggle } from "./useMicToggle";
  */
 export function useCallMute() {
   const connection = useConnectionState();
-  const mic = useMicToggle();
+  const mic = useMediaToggle("microphone");
   const canToggle = connection === ConnectionState.Connected && mic.canPublish;
 
   return {
-    muted: !mic.micEnabled,
+    muted: !mic.enabled,
     canToggle,
     toggle: () => {
-      if (canToggle) void mic.toggleMic();
+      if (canToggle) void mic.toggle();
     },
     permissionDenied: mic.permissionDenied,
     dismissPermissionDenied: mic.dismissPermissionDenied,

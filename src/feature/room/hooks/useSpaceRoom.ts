@@ -1,9 +1,9 @@
 import { useIsWatching } from "@store/world";
-import { type Room, RoomEvent } from "livekit-client";
+import type { Room } from "livekit-client";
 import React from "react";
 
-import { useSpaceCallContext } from "../providers/SpaceCallProvider";
-import { explainJoinFailure } from "./explainJoinFailure";
+import { useSpaceCallContext } from "../context/spaceCall";
+import { type JoinOutcome, useRoomJoin } from "./useRoomJoin";
 
 /**
  * idle: nothing to join (no call, not in sync, watching, or nobody to hear).
@@ -18,8 +18,6 @@ export type SpaceRoomPhase =
 /** Ask for fresh credentials this long before the token stops working. */
 const EXPIRY_MARGIN_MS = 15_000;
 
-type Outcome = { key: string; phase: "connected" | "failed" | "dropped" };
-
 /**
  * Runs the call for the space you're standing in, app-wide, on one `Room`.
  *
@@ -27,9 +25,8 @@ type Outcome = { key: string; phase: "connected" | "failed" | "dropped" };
  * as `nearby` names somebody, in a whole-room space straight away. A space
  * screen being open (`open`) joins too. The microphone stays off.
  *
- * `room.connect()` runs once per token and try, from one effect whose cleanup
- * disconnects: nothing else can start a join, so a re-render can never
- * restart one mid-way.
+ * `useRoomJoin` joins once per token and try. Once in, fresh credentials for
+ * the same room change nothing.
  */
 export function useSpaceRoom(room: Room) {
   const { call, inSync, heard, joinBy, refresh } = useSpaceCallContext();
@@ -37,14 +34,23 @@ export function useSpaceRoom(room: Room) {
   // Space screens asking to be in the call, whoever is in earshot.
   const [openScreens, setOpenScreens] = React.useState(0);
   const [attempt, setAttempt] = React.useState(0);
-  const [outcome, setOutcome] = React.useState<Outcome | null>(null);
+  const [outcome, setOutcome] = React.useState<JoinOutcome | null>(null);
   const [expiredToken, setExpiredToken] = React.useState<string | null>(null);
   const refreshedFor = React.useRef<string | null>(null);
 
   const token = call?.token ?? null;
   const url = call?.url ?? null;
   const proximity = call?.hearing === "proximity";
-  const key = token ? `${token}#${attempt}` : null;
+  // What a join is for: the room, and how it's heard.
+  const target = JSON.stringify([url, call?.room, call?.hearing]);
+  // A token that already let you in doesn't need replacing: while the call is
+  // for the same room, stay on the join you have.
+  const held = outcome?.phase === "connected" && outcome.key.startsWith(target);
+  const key = held
+    ? outcome.key
+    : token
+      ? `${target}${token}#${attempt}`
+      : null;
   const settled = outcome && outcome.key === key ? outcome.phase : null;
 
   // Marks the token too old once its join window closes, even while idle.
@@ -62,7 +68,7 @@ export function useSpaceRoom(room: Room) {
     inSync &&
     !watching &&
     (!proximity || heard || openScreens > 0);
-  // A token that already let you in doesn't need replacing.
+  // An expired token only matters when it has yet to let you in.
   const expired =
     token !== null && expiredToken === token && settled !== "connected";
 
@@ -73,7 +79,23 @@ export function useSpaceRoom(room: Room) {
       : expired
         ? "refreshing"
         : (settled ?? "connecting");
-  const connect = phase === "connecting" || phase === "connected";
+
+  useRoomJoin({
+    room,
+    label: "room",
+    joinKey: phase === "connecting" || phase === "connected" ? key : null,
+    request: () => {
+      if (!url || !token) return null;
+      // Already too old: the expiry timer marks it at once and a refresh
+      // follows, rather than a join that can only fail.
+      if (joinBy !== null && Date.now() >= joinBy - EXPIRY_MARGIN_MS) {
+        return null;
+      }
+      // Proximity: hear only who `nearby` names, not the whole room.
+      return { url, token, options: { autoSubscribe: !proximity } };
+    },
+    setOutcome,
+  });
 
   React.useEffect(() => {
     if (phase !== "refreshing" || !token || refreshedFor.current === token) {
@@ -82,50 +104,6 @@ export function useSpaceRoom(room: Room) {
     refreshedFor.current = token;
     refresh();
   }, [phase, token, refresh]);
-
-  React.useEffect(() => {
-    if (!connect || !key || !url || !token) return;
-    // Already too old: the expiry timer marks it at once and a refresh
-    // follows, rather than a join that can only fail.
-    if (joinBy !== null && Date.now() >= joinBy - EXPIRY_MARGIN_MS) return;
-    let current = true;
-
-    const onDisconnected = () => {
-      if (!current) return;
-      // Before connecting it's a failed join; after, a lost call.
-      setOutcome((prev) =>
-        prev?.key === key && prev.phase === "connected"
-          ? { key, phase: "dropped" }
-          : { key, phase: "failed" },
-      );
-    };
-    room.on(RoomEvent.Disconnected, onDisconnected);
-
-    room
-      // Proximity: hear only who `nearby` names, not the whole room.
-      .connect(url, token, { autoSubscribe: !proximity })
-      .then(() => {
-        if (current) setOutcome({ key, phase: "connected" });
-      })
-      .catch((error: unknown) => {
-        if (!current) return;
-        console.warn(
-          "[room] couldn't join:",
-          error instanceof Error ? error.message : error,
-        );
-        void explainJoinFailure("room", url, token);
-        setOutcome({ key, phase: "failed" });
-      });
-
-    return () => {
-      // Ours: leaving the space, a new token or try, or nobody to hear.
-      current = false;
-      room.off(RoomEvent.Disconnected, onDisconnected);
-      void room.disconnect();
-    };
-    // `connect` flips only between joining and not; `key` covers the token
-    // and the try, so this joins exactly once for each.
-  }, [connect, key, url, token, joinBy, proximity, room]);
 
   /** Join again; with fresh credentials when the token has run out. */
   const retry = React.useCallback(() => {

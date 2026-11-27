@@ -20,7 +20,7 @@ jest.mock("@livekit/react-native", () => ({
   useRemoteParticipants: () => mockRemotes,
 }));
 
-jest.mock("../../../src/feature/room/providers/SpaceCallProvider", () => ({
+jest.mock("../../../src/feature/room/context/spaceCall", () => ({
   useSpaceCallContext: () => mockCtx,
 }));
 
