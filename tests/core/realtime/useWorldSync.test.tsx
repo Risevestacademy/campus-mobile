@@ -1,6 +1,7 @@
 import { useWorldSync } from "@core/realtime/useWorldSync";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useChatStore } from "@store/chat";
+import { useWorldStore } from "@store/world";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
@@ -18,6 +19,8 @@ jest.mock("@shared/hooks/useWs", () => ({
 }));
 
 describe("useWorldSync", () => {
+  beforeEach(() => mockListeners.clear());
+
   it("refetches desks when world says they changed", async () => {
     const queryClient = new QueryClient();
     const invalidate = jest.spyOn(queryClient, "invalidateQueries");
@@ -59,6 +62,44 @@ describe("useWorldSync", () => {
     expect(useChatStore.getState().lines).toHaveLength(1);
 
     await emit({ type: "spaceChanged", userId: "me", spaceKey: "x" });
+    expect(useChatStore.getState().lines).toHaveLength(0);
+  });
+
+  it("keeps the chat over a new socket that finds you where you were", async () => {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    useChatStore.getState().reset();
+    useWorldStore.getState().reset();
+
+    await renderHook(() => useWorldSync(), { wrapper });
+    const emit = (message: unknown) =>
+      act(() => mockListeners.forEach((l) => l(message as ServerMessage)));
+    const arrive = async (spaceKey: string) => {
+      await emit({ type: "welcome", userId: "me", mode: "avatar" });
+      await emit({
+        type: "snapshot",
+        players: [{ userId: "me", spaceKey }],
+        spaces: [],
+        lockedSpaces: [],
+      });
+    };
+
+    await arrive("hall");
+    await emit({
+      type: "said",
+      id: "1",
+      userId: "u1",
+      spaceKey: "hall",
+      text: "hi",
+      at: "2026-11-24T10:00:00.000Z",
+    });
+
+    await arrive("hall");
+    expect(useChatStore.getState().lines).toHaveLength(1);
+
+    await arrive("library");
     expect(useChatStore.getState().lines).toHaveLength(0);
   });
 });
