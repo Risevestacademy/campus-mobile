@@ -4,7 +4,7 @@ import SafeArea from "@shared/components/safearea/SafeArea";
 import { useMeetingJoin } from "@shared/hooks/ui";
 import { useMyDesk } from "@shared/hooks/useDesks";
 import { useWs } from "@shared/hooks/useWs";
-import type { ClientMessage } from "@shared/lib/ws";
+import { awaitWorldAnswer, isWalkAnswer } from "@shared/lib/worldRequests";
 import { useMySpace } from "@store/world";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -86,21 +86,24 @@ export function SearchScreen() {
     });
   };
 
-  /** Asks world to walk you there; true when it was sent. */
-  const walk = (message: ClientMessage) => {
-    const sent = send(message);
-    if (!sent) {
+  /** Asks world to walk you to somebody. */
+  const goToPerson = (userId: string) => {
+    if (!send({ type: "goTo", userId })) {
       toast.error(
         "You're not connected to campus right now.",
         "Can't walk there",
       );
+      return;
     }
-    return sent;
+    // So that a refusal isn't taken for another request's.
+    awaitWorldAnswer(isWalkAnswer({ userId }), (reason) =>
+      console.warn("World refused goTo:", reason),
+    );
   };
 
   // Wave, meetings and resources wait on their own flows.
   const resultActions: SearchResultActions = {
-    onGoToPerson: (person) => walk({ type: "goTo", userId: person.id }),
+    onGoToPerson: (person) => goToPerson(person.id),
     // useGoToSpace reports a refused or blocked walk when it ends.
     onGoToSpace: (space) => {
       if (goToSpace(space.id, space.name)) {
