@@ -6,6 +6,11 @@ import {
 import { SearchScreen } from "@features/campus/screens/SearchScreen";
 import { CalendarService } from "@services/calendar";
 import { type RoomLinkEntry, RoomLinkService } from "@services/roomLinks";
+import {
+  awaitWorldAnswer,
+  resetWorldRequests,
+  settleWorldRequests,
+} from "@shared/lib/worldRequests";
 import { useRecentSearchesStore } from "@store/recentSearches";
 import type { Presence } from "@store/world";
 import { useWorldStore } from "@store/world";
@@ -189,6 +194,7 @@ const typeInSearch = (text: string) =>
 describe("SearchScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetWorldRequests();
     useWorldStore.setState({ ...world, ready: true });
     useRecentSearchesStore.setState({ queries: [], hydrated: true });
     mockDesk = null;
@@ -424,6 +430,25 @@ describe("SearchScreen", () => {
       spaceKey: "library",
     });
     expect(mockToastSuccess).toHaveBeenCalledWith("Walking to Library");
+  });
+
+  it("keeps a refused walk to a person from a later request", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const laterRefused = jest.fn();
+    await renderScreen();
+    await typeInSearch("ada");
+    await fireEvent.press(screen.getByLabelText("Go to Ada Lovelace"));
+    awaitWorldAnswer(() => false, laterRefused);
+
+    settleWorldRequests({
+      type: "error",
+      code: "NOT_ALLOWED",
+      message: "not allowed",
+    });
+
+    expect(warn).toHaveBeenCalledWith("World refused goTo:", "not allowed");
+    expect(laterRefused).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("says why when a space turns you away", async () => {

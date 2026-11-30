@@ -1,5 +1,6 @@
 import { toast } from "@shared/components/atoms";
 import { useWs } from "@shared/hooks/useWs";
+import { awaitWorldAnswer, isWalkAnswer } from "@shared/lib/worldRequests";
 import React from "react";
 
 type Walk = { spaceKey: string; name: string; socket: WebSocket | null };
@@ -70,6 +71,10 @@ export function useGoToSpace() {
       );
       return false;
     }
+    // So that a refusal isn't taken for another request's.
+    awaitWorldAnswer(isWalkAnswer({ spaceKey }), (reason) =>
+      console.warn("World refused goToSpace:", reason),
+    );
     const previous = current.current;
     if (previous && previous.spaceKey !== spaceKey) {
       replaced.current.add(previous.spaceKey);
