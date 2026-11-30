@@ -99,6 +99,21 @@ describe("HappeningAroundYou", () => {
     });
   });
 
+  it("offers no Join before the space's details have come", async () => {
+    apply({ type: "welcome", userId: "Me" });
+    apply({
+      type: "snapshot",
+      players: [player("Me"), player("Ada")],
+      spaces: [],
+    });
+    await render(<HappeningAroundYou />);
+
+    await act(() => apply({ type: "nearby", userIds: ["Ada"] }));
+
+    expect(screen.getByText("You & Ada")).toBeTruthy();
+    expect(screen.queryByText("Join")).toBeNull();
+  });
+
   it("treats everyone in a whole-room space as one conversation", async () => {
     arrive(player("Ada"), player("Bo"));
     await render(<HappeningAroundYou />);

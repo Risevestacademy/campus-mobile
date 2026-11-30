@@ -8,6 +8,7 @@ import {
 } from "@shared/components/atoms";
 import { capitalize, formatParticipantPresentation } from "@shared/helpers";
 import { useWs } from "@shared/hooks/useWs";
+import { awaitWorldAnswer, isWalkAnswer } from "@shared/lib/worldRequests";
 import {
   type Presence,
   useAroundMe,
@@ -46,12 +47,15 @@ export function HappeningAroundYou() {
 
   const spaceName = space?.name ?? "";
 
-  const joinConversation = () => {
-    router.push({
-      pathname: "/(app)/space/[id]",
-      params: { id: space?.spaceKey ?? "" },
-    });
-  };
+  // No room to open until the space's own details have come.
+  const joinConversation = space
+    ? () => {
+        router.push({
+          pathname: "/(app)/space/[id]",
+          params: { id: space.spaceKey },
+        });
+      }
+    : undefined;
 
   const happenings: HappeningProps[] = [
     ...(earshot.length > 0
@@ -77,7 +81,11 @@ export function HappeningAroundYou() {
   ];
 
   const goTo = (id: string) => {
-    send({ type: "goTo", userId: id });
+    if (!send({ type: "goTo", userId: id })) return;
+    // So that a refusal isn't taken for another request's.
+    awaitWorldAnswer(isWalkAnswer({ userId: id }), (reason) =>
+      console.warn("World refused goTo:", reason),
+    );
   };
 
   return (

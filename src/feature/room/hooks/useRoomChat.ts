@@ -1,4 +1,5 @@
 import { toast } from "@shared/components/atoms";
+import { useWorldAnswer } from "@shared/hooks/useWorldAnswer";
 import { useWs } from "@shared/hooks/useWs";
 import { useChatStore } from "@store/chat";
 import { useWorldStore } from "@store/world";
@@ -6,12 +7,6 @@ import React from "react";
 
 /** Matches world's `say` limit. */
 export const MAX_CHAT_LENGTH = 500;
-
-/**
- * How long after a `say` an `error` frame counts as its answer. Frames carry
- * no id to match them by, as with `setStatus`.
- */
-const ANSWER_WINDOW_MS = 3_000;
 
 export interface ChatMessage {
   id: string;
@@ -37,34 +32,12 @@ export function useChatConnected() {
  * the space.
  */
 export function useRoomChat() {
-  const { send: sendFrame, subscribe } = useWs();
+  const { send: sendFrame } = useWs();
   const connected = useChatConnected();
   const lines = useChatStore((state) => state.lines);
   const selfId = useWorldStore((state) => state.selfId);
   const players = useWorldStore((state) => state.players);
-  const sentAt = React.useRef<number | null>(null);
-
-  React.useEffect(
-    () =>
-      subscribe((message) => {
-        if (sentAt.current === null) return;
-        if (Date.now() - sentAt.current > ANSWER_WINDOW_MS) {
-          sentAt.current = null;
-          return;
-        }
-        if (message.type === "said" && message.userId === selfId) {
-          sentAt.current = null;
-        } else if (
-          message.type === "error" &&
-          message.code !== "UNAUTHORIZED"
-        ) {
-          sentAt.current = null;
-          console.warn("World refused say:", message.message);
-          toast.error("Slow down a little and try again.", "Not sent");
-        }
-      }),
-    [subscribe, selfId],
-  );
+  const awaitAnswer = useWorldAnswer();
 
   const messages = React.useMemo<ChatMessage[]>(
     () =>
@@ -92,10 +65,18 @@ export function useRoomChat() {
         toast.error("You're not connected to campus. Try again in a moment.");
         return false;
       }
-      sentAt.current = Date.now();
+      awaitAnswer(
+        (message) =>
+          message.type === "said" &&
+          message.userId === useWorldStore.getState().selfId,
+        (reason) => {
+          console.warn("World refused say:", reason);
+          toast.error("Slow down a little and try again.", "Not sent");
+        },
+      );
       return true;
     },
-    [sendFrame],
+    [sendFrame, awaitAnswer],
   );
 
   return { messages, send, connected };

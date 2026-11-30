@@ -1,3 +1,8 @@
+import {
+  awaitWorldAnswer,
+  resetWorldRequests,
+  settleWorldRequests,
+} from "@shared/lib/worldRequests";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
 import { act, renderHook } from "@testing-library/react-native";
@@ -63,10 +68,23 @@ function standIn(spaceKey: string, mode = "avatar") {
   });
 }
 
+// As the socket provider does: the request tracker first, then listeners.
+const emit = (...messages: unknown[]) =>
+  act(() => {
+    for (const message of messages) {
+      settleWorldRequests(message as ServerMessage);
+      mockListeners.forEach((listener) => listener(message));
+    }
+  });
+
+const refusal = { type: "error", code: "NOT_ALLOWED", message: "no" };
+
 describe("useRoomConnection", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockListeners.clear();
+    resetWorldRequests();
+    mockSend.mockReturnValue(true);
     useWorldStore.getState().reset();
     mockHost.phase = "idle";
     mockCtx.inSync = false;
@@ -128,11 +146,7 @@ describe("useRoomConnection", () => {
     standIn("library");
     const { result } = await renderHook(() => useRoomConnection("studio"));
 
-    await act(() =>
-      mockListeners.forEach((listener) =>
-        listener({ type: "walkEnded", toSpaceKey: "studio", reason: "full" }),
-      ),
-    );
+    await emit({ type: "walkEnded", toSpaceKey: "studio", reason: "full" });
 
     expect(result.current.phase).toBe("stuck");
     expect(result.current.stuckReason).toBe("full");
@@ -143,11 +157,7 @@ describe("useRoomConnection", () => {
     standIn("library");
     await renderHook(() => useRoomConnection("nowhere"));
 
-    await act(() =>
-      mockListeners.forEach((listener) =>
-        listener({ type: "error", code: "NOT_ALLOWED", message: "no space" }),
-      ),
-    );
+    await emit(refusal);
 
     expect(mockToastError).toHaveBeenCalledWith(
       expect.any(String),
@@ -160,12 +170,7 @@ describe("useRoomConnection", () => {
     standIn("library");
     await renderHook(() => useRoomConnection("studio"));
 
-    await act(() =>
-      mockListeners.forEach((listener) => {
-        listener({ type: "walking", toSpaceKey: "studio" });
-        listener({ type: "error", code: "NOT_ALLOWED", message: "say limit" });
-      }),
-    );
+    await emit({ type: "walking", toSpaceKey: "studio" }, refusal);
 
     expect(mockBack).not.toHaveBeenCalled();
   });
@@ -174,13 +179,92 @@ describe("useRoomConnection", () => {
     standIn("studio");
     await renderHook(() => useRoomConnection("studio"));
 
-    await act(() =>
-      mockListeners.forEach((listener) =>
-        listener({ type: "error", code: "NOT_ALLOWED", message: "other" }),
-      ),
-    );
+    await emit(refusal);
 
     expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it("stays when the refusal is for a message sent before the walk", async () => {
+    standIn("library");
+    awaitWorldAnswer((message) => message.type === "said");
+    await renderHook(() => useRoomConnection("studio"));
+
+    await emit(refusal);
+
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it("offers the walk after you're moved out, rather than waiting", async () => {
+    standIn("studio");
+    const { result } = await renderHook(() => useRoomConnection("studio"));
+
+    await act(() =>
+      apply({ type: "spaceChanged", userId: "me", spaceKey: "library" }),
+    );
+
+    expect(result.current.phase).toBe("stuck");
+    expect(result.current.stuckReason).toBeNull();
+
+    await act(() => result.current.walk());
+
+    expect(mockSend).toHaveBeenCalledWith({
+      type: "goToSpace",
+      spaceKey: "studio",
+    });
+    expect(result.current.phase).toBe("walking");
+  });
+
+  it("forgets an old reason once you've been in the space", async () => {
+    standIn("library");
+    const { result } = await renderHook(() => useRoomConnection("studio"));
+    await emit({ type: "walkEnded", toSpaceKey: "studio", reason: "full" });
+
+    await act(() =>
+      apply({ type: "spaceChanged", userId: "me", spaceKey: "studio" }),
+    );
+    await act(() =>
+      apply({ type: "spaceChanged", userId: "me", spaceKey: "library" }),
+    );
+
+    expect(result.current.phase).toBe("stuck");
+    expect(result.current.stuckReason).toBeNull();
+  });
+
+  it("offers the walk again when the socket drops mid-walk", async () => {
+    standIn("library");
+    const { result } = await renderHook(() => useRoomConnection("studio"));
+
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+
+    expect(result.current.phase).toBe("stuck");
+  });
+
+  it("offers the walk when it couldn't be sent", async () => {
+    mockSend.mockReturnValue(false);
+    standIn("library");
+
+    const { result } = await renderHook(() => useRoomConnection("studio"));
+
+    expect(result.current.phase).toBe("stuck");
+  });
+
+  it("walks there once you take over from another device", async () => {
+    standIn("library", "watcher");
+    const { result } = await renderHook(() => useRoomConnection("studio"));
+    expect(mockSend).not.toHaveBeenCalled();
+
+    const welcome = { type: "welcome", userId: "me", mode: "avatar" };
+    await act(() => {
+      apply(welcome);
+      mockListeners.forEach((listener) => listener(welcome));
+    });
+
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend).toHaveBeenCalledWith({
+      type: "goToSpace",
+      spaceKey: "studio",
+    });
+    expect(result.current.phase).toBe("walking");
   });
 
   it("stays out while another device stands for you", async () => {

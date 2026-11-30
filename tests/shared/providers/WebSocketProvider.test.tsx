@@ -4,6 +4,10 @@ import {
   WebSocketProvider,
 } from "@shared/components/providers/ws";
 import { useWs } from "@shared/hooks/useWs";
+import {
+  awaitWorldAnswer,
+  resetWorldRequests,
+} from "@shared/lib/worldRequests";
 import type { ServerMessage, WebSocketState } from "@shared/lib/ws";
 import { useSessionStore } from "@store/session";
 import { act, render } from "@testing-library/react-native";
@@ -1056,6 +1060,24 @@ describe("WebSocketProvider messages", () => {
     await act(() => lastSocket().receive(snapshot));
 
     expect(onMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells whoever asked that world refused them", async () => {
+    resetWorldRequests();
+    const refused = jest.fn();
+    await renderWithListener();
+    await act(() => lastSocket().open());
+    awaitWorldAnswer(() => false, refused);
+
+    await act(() =>
+      lastSocket().receive({
+        type: "error",
+        code: "NOT_ALLOWED",
+        message: "too fast",
+      }),
+    );
+
+    expect(refused).toHaveBeenCalledWith("too fast");
   });
 
   it("sends typed client messages once open", async () => {

@@ -1,3 +1,4 @@
+import { settleWorldRequests } from "@shared/lib/worldRequests";
 import {
   type ClientMessage,
   closeAction,
@@ -246,6 +247,8 @@ export function WebSocketProvider({
         awaitingReply = false;
         const message = parseServerMessage(event.data);
         if (!message) return;
+        // Before the listeners, so a refusal reaches only who asked.
+        settleWorldRequests(message);
         for (const listener of listeners.current) {
           try {
             listener(message);

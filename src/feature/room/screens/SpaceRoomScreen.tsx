@@ -34,6 +34,7 @@ const STUCK: Partial<Record<WalkEndReason, string>> = {
   refused: "This space is closed to you right now.",
   full: "This space is full right now.",
   no_way: "There's no way through to this space.",
+  moved_by_staff: "A staff member moved you out of this space.",
 };
 
 function Status({
@@ -79,7 +80,7 @@ function RoomState({ spaceKey, name }: { spaceKey: string; name: string }) {
       return (
         <Status
           message={
-            (stuckReason && STUCK[stuckReason]) ?? `You didn't get to ${name}.`
+            (stuckReason && STUCK[stuckReason]) ?? `You're not in ${name}.`
           }
           action={{ label: "Walk there", onPress: walk }}
         />

@@ -1,3 +1,9 @@
+import {
+  awaitWorldAnswer,
+  isWalkAnswer,
+  resetWorldRequests,
+  settleWorldRequests,
+} from "@shared/lib/worldRequests";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useChatStore } from "@store/chat";
 import { useWorldStore } from "@store/world";
@@ -27,16 +33,19 @@ jest.mock("@shared/components/atoms", () => ({
   toast: { error: (...args: unknown[]) => mockToastError(...args) },
 }));
 
+// As the socket provider does: the request tracker first, then listeners.
 const emit = (message: unknown) =>
-  act(() =>
-    mockListeners.forEach((listener) => listener(message as ServerMessage)),
-  );
+  act(() => {
+    settleWorldRequests(message as ServerMessage);
+    mockListeners.forEach((listener) => listener(message as ServerMessage));
+  });
 
 describe("useRoomChat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, "warn").mockImplementation(() => {});
     mockListeners.clear();
+    resetWorldRequests();
     mockSend.mockReturnValue(true);
     useChatStore.getState().reset();
     useWorldStore.getState().reset();
@@ -142,5 +151,16 @@ describe("useRoomChat", () => {
     });
     await emit({ type: "error", code: "NOT_ALLOWED", message: "too fast" });
     expect(mockToastError).toHaveBeenCalledWith(expect.any(String), "Not sent");
+  });
+
+  it("doesn't call a refused walk a refused message", async () => {
+    const { result } = await renderHook(() => useRoomChat());
+    await act(async () => {
+      // Sent first, so world answers it first.
+      awaitWorldAnswer(isWalkAnswer({ spaceKey: "hall" }));
+      result.current.send("hi");
+    });
+    await emit({ type: "error", code: "NOT_ALLOWED", message: "no space" });
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 });

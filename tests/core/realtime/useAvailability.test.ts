@@ -1,4 +1,8 @@
 import { useAvailability } from "@core/realtime";
+import {
+  resetWorldRequests,
+  settleWorldRequests,
+} from "@shared/lib/worldRequests";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
 import { act, renderHook } from "@testing-library/react-native";
@@ -21,10 +25,12 @@ jest.mock("@shared/components/atoms", () => ({
   toast: { error: (...args: unknown[]) => mockToastError(...args) },
 }));
 
+// As the socket provider does: the request tracker first, then listeners.
 const emit = (message: unknown) =>
-  act(() =>
-    mockListeners.forEach((listener) => listener(message as ServerMessage)),
-  );
+  act(() => {
+    settleWorldRequests(message as ServerMessage);
+    mockListeners.forEach((listener) => listener(message as ServerMessage));
+  });
 
 const refusal = {
   type: "error",
@@ -37,6 +43,7 @@ describe("useAvailability", () => {
     jest.clearAllMocks();
     jest.spyOn(console, "warn").mockImplementation(() => {});
     mockListeners.clear();
+    resetWorldRequests();
     useWorldStore.getState().reset();
     useWorldStore
       .getState()
