@@ -1,9 +1,9 @@
 import { Pill, Text } from "@shared/components/atoms";
+import { formatTime } from "@shared/helpers/time";
 import { cn } from "@shared/utils/style";
 import { CalendarDays, Clock, FileText, Flag } from "lucide-react-native";
 import { View } from "react-native";
 
-import { formatTime } from "../helpers";
 import type { Notice, NoticeKind } from "../types";
 
 const ICON_SIZE = 18;
