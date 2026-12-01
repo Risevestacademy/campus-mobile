@@ -123,7 +123,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           action: "VIEW",
           autoVerify: true,
-          data: [{ scheme: "https", host, pathPrefix: "/invitation" }],
+          data: [
+            { scheme: "https", host, pathPrefix: "/invitation" },
+            { scheme: "https", host, pathPrefix: "/meetings" },
+          ],
           category: ["BROWSABLE", "DEFAULT"],
         },
       ],
