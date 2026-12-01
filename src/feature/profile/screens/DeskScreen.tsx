@@ -52,8 +52,9 @@ export function DeskScreen() {
 
   // The cohort you're in now, else the first one the two of you share.
   const membership =
-    data?.memberships.find((e) => e.cohort.id === me?.membership?.cohortId) ??
-    data?.memberships.at(0);
+    data?.memberships.find(
+      (e) => e.cohort.id === me?.memberships[0]?.cohortId,
+    ) ?? data?.memberships.at(0);
   // Track is null for staff.
   const membershipLine = [membership?.track?.name, membership?.cohort.name]
     .filter(Boolean)
@@ -169,19 +170,27 @@ export function DeskScreen() {
               {membershipLine}
             </Text>
           </Skeleton>
-          <Row className="gap-1 rounded-full bg-overlay-white-15/14 px-3 py-1">
-            {isOwnDesk ? (
-              <>
-                <StyledLaptop size={14} colorClassName="accent-text-primary" />
-                <Text>Desks are claimed on desktop</Text>
-              </>
-            ) : (
-              <>
-                <StyledMapPin size={14} colorClassName="accent-text-primary" />
-                <Text>{location ?? "Not on campus"}</Text>
-              </>
-            )}
-          </Row>
+          <Skeleton isLoading={!ownerKnown || isLoading} radius="round">
+            <Row className="gap-1 rounded-full bg-overlay-white-15/14 px-3 py-1">
+              {isOwnDesk ? (
+                <>
+                  <StyledLaptop
+                    size={14}
+                    colorClassName="accent-text-primary"
+                  />
+                  <Text>Desks are claimed on desktop</Text>
+                </>
+              ) : (
+                <>
+                  <StyledMapPin
+                    size={14}
+                    colorClassName="accent-text-primary"
+                  />
+                  <Text>{location ?? "Not on campus"}</Text>
+                </>
+              )}
+            </Row>
+          </Skeleton>
         </View>
       </View>
       <View className="gap-4 p-6">

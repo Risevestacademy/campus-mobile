@@ -12,7 +12,8 @@ const NOBODY: CohortPerson[] = [];
  */
 export function useCohortPeople(): CohortPerson[] {
   const { data: me } = useMe();
-  const cohortId = me?.membership?.cohortId;
+  // Most recently joined first.
+  const cohortId = me?.memberships[0]?.cohortId;
 
   const { data } = useQuery({
     queryKey: ["cohort/people", cohortId],
