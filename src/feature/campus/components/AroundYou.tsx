@@ -1,15 +1,15 @@
 import type { CallParticipant } from "@shared/components";
 import {
+  AvatarStatus,
   Card,
   Divider,
   MultiAvatar,
   Row,
-  StatusDot,
   Text,
 } from "@shared/components/atoms";
-import { formatParticipantPresentation } from "@shared/helpers";
+import { deskRoute, formatParticipantPresentation } from "@shared/helpers";
 import { useMeetingJoin } from "@shared/hooks/ui";
-import { useWs } from "@shared/hooks/useWs";
+import { useWalk } from "@shared/hooks/useWalk";
 import type { Status } from "@shared/lib/generated/world-protocol";
 import {
   type Presence,
@@ -39,7 +39,7 @@ function nameOf(player: Presence) {
 export function HappeningAroundYou() {
   const ready = useWorldReady();
   const { space, earshot, inMySpace } = useAroundMe();
-  const { send } = useWs();
+  const walk = useWalk();
   const { open } = useMeetingJoin();
   const call = useCurrentCall();
   const router = useRouter();
@@ -78,9 +78,10 @@ export function HappeningAroundYou() {
         ]
       : []),
     ...inMySpace.map((player) => ({
-      onNavigate: watching ? undefined : () => goTo(player.userId),
-      onOpen: () =>
-        router.push({ pathname: "/desk", params: { userId: player.userId } }),
+      onNavigate: watching
+        ? undefined
+        : () => walk({ type: "goTo", userId: player.userId }),
+      onOpen: () => router.push(deskRoute(player.userId)),
       id: player.userId,
       participants: [{ id: player.userId, name: nameOf(player) }],
       desc: spaceName,
@@ -88,10 +89,6 @@ export function HappeningAroundYou() {
       person: true,
     })),
   ];
-
-  const goTo = (id: string) => {
-    send({ type: "goTo", userId: id });
-  };
 
   return (
     <Card className="mx-6 gap-1 bg-bg-ink-card">
@@ -166,7 +163,12 @@ function Happening({
         accessibilityValue={status ? { text: status } : undefined}
         className="flex-1 flex-row items-center gap-2"
       >
-        <View className="relative">
+        <AvatarStatus
+          status={status}
+          hideDot={!status}
+          ringClassName="border-bg-ink-card"
+          testID="status-dot"
+        >
           <MultiAvatar
             size={36}
             participants={participants.map((p) => ({
@@ -176,14 +178,7 @@ function Happening({
             }))}
             ringClassName="border-bg-ink-card border-[2px]"
           />
-          {status ? (
-            <StatusDot
-              status={status}
-              testID="status-dot"
-              className="absolute right-0 bottom-0 size-3 border-2 border-bg-ink-card"
-            />
-          ) : null}
-        </View>
+        </AvatarStatus>
         <View className="flex-1">
           <Text
             variant="label"

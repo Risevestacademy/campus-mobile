@@ -1,22 +1,17 @@
+import type { Status } from "@shared/lib/generated/world-protocol";
 import { cn } from "@shared/utils/style";
-import { cva, type VariantProps } from "class-variance-authority";
 import { View, type ViewProps } from "react-native";
 
-export const statusDotVariants = cva("size-2 rounded-full", {
-  variants: {
-    status: {
-      available: "bg-status-success",
-      away: "bg-status-warning",
-      busy: "bg-status-danger",
-      // Not on campus.
-      offline: "bg-text-muted",
-    },
-  },
-});
+const STATUS_COLOR: Record<Status, string> = {
+  available: "bg-status-success",
+  away: "bg-status-warning",
+  busy: "bg-status-danger",
+};
 
-export type StatusDotVariantProps = VariantProps<typeof statusDotVariants>;
-
-export interface StatusDotProps extends ViewProps, StatusDotVariantProps {}
+export interface StatusDotProps extends ViewProps {
+  /** Muted when there's none, i.e. world doesn't have them. */
+  status?: Status | null;
+}
 
 export function StatusDot({
   status,
@@ -28,7 +23,11 @@ export function StatusDot({
     <View
       {...props}
       style={[style, { borderRadius: 100 }]}
-      className={cn(statusDotVariants({ status }), className)}
+      className={cn(
+        "size-2 rounded-full",
+        status ? STATUS_COLOR[status] : "bg-text-muted",
+        className,
+      )}
     />
   );
 }

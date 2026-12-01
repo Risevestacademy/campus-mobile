@@ -1,4 +1,10 @@
-import { Avatar, Pill, Row, StatusDot, Text } from "@shared/components/atoms";
+import {
+  Avatar,
+  AvatarStatus,
+  Pill,
+  Row,
+  Text,
+} from "@shared/components/atoms";
 import { cn } from "@shared/utils/style";
 import {
   CalendarDays,
@@ -97,13 +103,9 @@ function PersonRow({
         }}
         className="flex-1 flex-row items-center gap-3"
       >
-        <View className="relative">
+        <AvatarStatus status={person.status} ringClassName="border-bg-hover">
           <Avatar size={40} placeholder={person.name[0] ?? ""} />
-          <StatusDot
-            status={person.status ?? "offline"}
-            className="absolute right-0 bottom-0 size-3 border-2 border-bg-hover"
-          />
-        </View>
+        </AvatarStatus>
         <View className="flex-1 gap-0.5">
           <Text variant="label" numberOfLines={1}>
             {person.name}

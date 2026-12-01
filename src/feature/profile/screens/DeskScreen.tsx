@@ -10,7 +10,7 @@ import {
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { getInitials } from "@shared/helpers";
 import { useMe } from "@shared/hooks/useMe";
-import { useWs } from "@shared/hooks/useWs";
+import { useWalk } from "@shared/hooks/useWalk";
 import { cn } from "@shared/utils/style";
 import { useIsWatching, useSpaceOf } from "@store/world";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -65,20 +65,13 @@ export function DeskScreen() {
   // so this can't tell "at their desk" apart from anywhere else.
   const location = useSpaceOf(isOtherDesk ? profileId : undefined);
   const watching = useIsWatching();
-  const { send } = useWs();
+  const walk = useWalk();
   const name = data?.displayName ?? "them";
 
-  /** Has world walk you to them; it says so if you're not connected. */
   const goTo = () => {
-    if (!profileId) return;
-    if (!send({ type: "goTo", userId: profileId })) {
-      toast.error(
-        "You're not connected to campus right now.",
-        "Can't walk there",
-      );
-      return;
+    if (profileId && walk({ type: "goTo", userId: profileId })) {
+      toast.success(`Walking to ${name}`);
     }
-    toast.success(`Walking to ${name}`);
   };
 
   // Wave and Message wait on their own flows: world has no wave yet.
