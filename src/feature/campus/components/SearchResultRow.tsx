@@ -38,7 +38,6 @@ const StyledNavigation = withUniwind(Navigation);
 /** What each kind of result can do. Any left out does nothing for now. */
 export type SearchResultActions = {
   onGoToPerson?: (person: PersonResult) => void;
-  /** Opens their desk. */
   onOpenPerson?: (person: PersonResult) => void;
   onWave?: (person: PersonResult) => void;
   onGoToSpace?: (space: SpaceResult) => void;
@@ -121,7 +120,6 @@ function PersonRow({
         <IconButton
           label={`Go to ${person.name}`}
           onPress={() => actions.onGoToPerson?.(person)}
-          // Nobody to walk to until they're on campus.
           disabled={!person.onCampus}
         >
           <StyledNavigation size={16} colorClassName="accent-text-primary" />

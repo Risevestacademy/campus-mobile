@@ -101,7 +101,7 @@ export function DeskScreen() {
       {
         icon: UserRound,
         title: "Show my availability",
-        surfix: (
+        suffix: (
           <Switch
             value={showAvailability}
             onChange={setShowAvailability}
@@ -113,7 +113,7 @@ export function DeskScreen() {
       {
         icon: Hand,
         title: "Let people wave at me",
-        surfix: (
+        suffix: (
           <Switch
             value={allowWaves}
             onChange={setAllowWaves}
@@ -125,7 +125,7 @@ export function DeskScreen() {
       {
         icon: Link,
         title: "Show my portfolio link",
-        surfix: (
+        suffix: (
           <Switch
             value={showPortfolio}
             onChange={setShowPortfolio}

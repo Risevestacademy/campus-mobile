@@ -12,7 +12,8 @@ type ProfileSeparatedCardProps = {
     subtitle?: string;
     onPress?: () => void;
     icon: LucideIcon;
-    surfix?: React.ReactNode;
+    /** Replaces the chevron, e.g. with a switch. */
+    suffix?: React.ReactNode;
   }[];
 };
 
@@ -43,8 +44,8 @@ export function ProfileSeparatedCard({ data }: ProfileSeparatedCardProps) {
                     </Text>
                   )}
                 </View>
-                {e.surfix ? (
-                  e.surfix
+                {e.suffix ? (
+                  e.suffix
                 ) : (
                   <StyledChevronRight
                     colorClassName="accent-text-muted"

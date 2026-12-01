@@ -2,6 +2,11 @@ import { FeedbackService } from "@services/feedback";
 import { ProfileService } from "@services/profile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+const memberProfileKeys = {
+  all: ["profile/member"] as const,
+  detail: (id: string | undefined) => [...memberProfileKeys.all, id] as const,
+};
+
 export function useProfile() {
   const { data, isLoading, refetch, isRefetching, error } = useQuery({
     queryKey: ["user/me"],
@@ -21,7 +26,7 @@ export function useUpdateProfile() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["me"] }),
         queryClient.invalidateQueries({ queryKey: ["user/me"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile/member"] }),
+        queryClient.invalidateQueries({ queryKey: memberProfileKeys.all }),
       ]),
   });
 
@@ -39,7 +44,7 @@ export function useSendFeedback() {
 /** Waits while `id` is unknown, e.g. until the signed-in user loads. */
 export function useGetMemberProfile(id: string | undefined) {
   const { isLoading, data, refetch, error } = useQuery({
-    queryKey: ["profile/member", id],
+    queryKey: memberProfileKeys.detail(id),
     queryFn: () => ProfileService.viewMemberProfile(id!),
     enabled: Boolean(id),
   });

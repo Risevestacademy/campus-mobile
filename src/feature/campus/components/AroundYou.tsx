@@ -133,9 +133,7 @@ type HappeningProps = {
   person?: boolean;
   onWave?: () => void;
   onNavigate?: () => void;
-  /** A person's status, as a dot on their avatar. */
   status?: Status;
-  /** Opens their desk. */
   onOpen?: () => void;
 };
 
