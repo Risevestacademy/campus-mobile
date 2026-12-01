@@ -87,8 +87,10 @@ function PersonRow({
       <Pressable
         onPress={() => actions.onOpenPerson?.(person)}
         disabled={!actions.onOpenPerson}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${person.name}'s desk`}
+        accessibilityRole={actions.onOpenPerson ? "button" : undefined}
+        accessibilityLabel={
+          actions.onOpenPerson ? `Open ${person.name}'s desk` : undefined
+        }
         // The dot says this to sighted people.
         accessibilityValue={{
           text: person.status ?? "not on campus",
