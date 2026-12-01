@@ -43,11 +43,11 @@ export function useSendFeedback() {
 
 /** Waits while `id` is unknown, e.g. until the signed-in user loads. */
 export function useGetMemberProfile(id: string | undefined) {
-  const { isLoading, data, refetch, error } = useQuery({
+  const { isLoading, data, refetch, isRefetching, error } = useQuery({
     queryKey: memberProfileKeys.detail(id),
     queryFn: () => ProfileService.viewMemberProfile(id!),
     enabled: Boolean(id),
   });
 
-  return { isLoading, data, refetch, error };
+  return { isLoading, data, refetch, isRefetching, error };
 }

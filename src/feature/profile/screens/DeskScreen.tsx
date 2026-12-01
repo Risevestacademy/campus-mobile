@@ -7,7 +7,12 @@ import { useIsWatching, useSpaceOf } from "@store/world";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { DeskActions, DeskHeader, DeskSettings } from "../components";
+import {
+  DeskActions,
+  DeskError,
+  DeskHeader,
+  DeskSettings,
+} from "../components";
 import { useGetMemberProfile } from "../hooks";
 
 export function DeskScreen() {
@@ -15,7 +20,13 @@ export function DeskScreen() {
   const router = useRouter();
   const { data: me, isLoading: isMeLoading } = useMe();
   const profileId = userId ?? me?.user.id;
-  const { data, isLoading: isProfileLoading } = useGetMemberProfile(profileId);
+  const {
+    data,
+    isLoading: isProfileLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useGetMemberProfile(profileId);
   const isLoading = isMeLoading || isProfileLoading;
 
   // Until you're known, a desk opened by id could still turn out to be yours.
@@ -46,6 +57,18 @@ export function DeskScreen() {
       toast.success(`Walking to ${name}`);
     }
   };
+
+  if (error && !data) {
+    return (
+      <SafeArea className="p-0" edges={[]}>
+        <DeskError
+          error={error}
+          onRetry={() => void refetch()}
+          isRetrying={isRefetching}
+        />
+      </SafeArea>
+    );
+  }
 
   return (
     <SafeArea className="p-0" edges={[]}>
