@@ -48,6 +48,7 @@ export function ProfileSeparatedCard({ data }: ProfileSeparatedCardProps) {
                   e.suffix
                 ) : (
                   <StyledChevronRight
+                    testID="row-chevron"
                     colorClassName="accent-text-muted"
                     size={16}
                   />

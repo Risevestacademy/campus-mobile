@@ -3,27 +3,20 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
 describe("Switch", () => {
-  it("turns on when off", async () => {
+  it.each([
+    ["on when off", false, true],
+    ["off when on", true, false],
+  ])("turns %s", async (_, value, next) => {
     const onChange = jest.fn();
     await render(
-      <Switch value={false} onChange={onChange} accessibilityLabel="Desk" />,
+      <Switch value={value} onChange={onChange} accessibilityLabel="Desk" />,
     );
 
     const toggle = screen.getByRole("switch", { name: "Desk" });
-    expect(toggle).not.toBeChecked();
+    expect(toggle.props.accessibilityState.checked).toBe(value);
     await fireEvent.press(toggle);
 
-    expect(onChange).toHaveBeenCalledWith(true);
-  });
-
-  it("turns off when on", async () => {
-    const onChange = jest.fn();
-    await render(<Switch value onChange={onChange} />);
-
-    expect(screen.getByRole("switch")).toBeChecked();
-    await fireEvent.press(screen.getByRole("switch"));
-
-    expect(onChange).toHaveBeenCalledWith(false);
+    expect(onChange).toHaveBeenCalledWith(next);
   });
 
   it("does nothing while disabled", async () => {
@@ -34,5 +27,17 @@ describe("Switch", () => {
     await fireEvent.press(screen.getByRole("switch"));
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("can be told apart from other switches", async () => {
+    await render(
+      <>
+        <Switch value onChange={jest.fn()} testID="waves" />
+        <Switch value={false} onChange={jest.fn()} testID="portfolio" />
+      </>,
+    );
+
+    expect(screen.getByTestId("waves")).toBeChecked();
+    expect(screen.getByTestId("portfolio")).not.toBeChecked();
   });
 });

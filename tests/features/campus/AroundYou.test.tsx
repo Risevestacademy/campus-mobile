@@ -91,10 +91,11 @@ describe("HappeningAroundYou", () => {
     expect(screen.getByText("Bo")).toBeTruthy();
     // Status shows as a dot on the avatar, not in words.
     expect(screen.queryByText(/Busy/)).toBeNull();
-    expect(screen.getAllByText("Library").length).toBeGreaterThan(0);
-    expect(
-      screen.getByLabelText("Open Bo's desk").props.accessibilityValue,
-    ).toEqual({ text: "busy" });
+    // In the card's header, and under Bo's name.
+    expect(screen.getAllByText("Library")).toHaveLength(2);
+    expect(screen.getByLabelText("Open Bo's desk")).toHaveAccessibilityValue({
+      text: "busy",
+    });
     expect(screen.getByLabelText("Wave at Bo")).toBeTruthy();
     expect(screen.getByLabelText("Navigate to Bo")).toBeTruthy();
     expect(screen.queryByText("Join")).toBeNull();
