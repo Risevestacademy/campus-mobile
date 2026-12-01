@@ -112,6 +112,7 @@ export function DeskScreen() {
             value={showAvailability}
             onChange={setShowAvailability}
             accessibilityLabel="Show my availability"
+            testID="availability-switch"
           />
         ),
       },
@@ -123,6 +124,7 @@ export function DeskScreen() {
             value={allowWaves}
             onChange={setAllowWaves}
             accessibilityLabel="Let people wave at me"
+            testID="waves-switch"
           />
         ),
       },
@@ -134,6 +136,7 @@ export function DeskScreen() {
             value={showPortfolio}
             onChange={setShowPortfolio}
             accessibilityLabel="Show my portfolio link"
+            testID="portfolio-switch"
           />
         ),
       },
@@ -186,15 +189,16 @@ export function DeskScreen() {
           <View className="flex-row gap-2">
             {actions.map((e) => {
               const Icon = e.icon;
+              const disabled = !e.onPress || e.disabled;
               return (
                 <Pressable
                   key={e.text}
-                  className={cn("flex-1", e.disabled && "opacity-50")}
+                  className={cn("flex-1", disabled && "opacity-50")}
                   onPress={e.onPress}
-                  disabled={!e.onPress || e.disabled}
+                  disabled={disabled}
                   accessibilityRole="button"
                   accessibilityLabel={`${e.text} ${name}`}
-                  accessibilityState={{ disabled: !e.onPress || e.disabled }}
+                  accessibilityState={{ disabled }}
                 >
                   <Card className="items-center justify-center gap-1 rounded-lg border border-border-default px-2 py-3">
                     <Icon colorClassName="accent-text-link" />

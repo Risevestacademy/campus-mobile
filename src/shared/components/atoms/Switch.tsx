@@ -15,6 +15,7 @@ type SwitchProps = {
   disabled?: boolean;
   accessibilityLabel?: string;
   className?: string;
+  testID?: string;
 };
 
 /**
@@ -28,6 +29,7 @@ export function Switch({
   disabled = false,
   accessibilityLabel,
   className,
+  testID = "switch",
 }: SwitchProps) {
   const reduceMotion = useReducedMotion();
   const offColor = useCSSVariable("--color-border-strong") as string;
@@ -46,7 +48,7 @@ export function Switch({
       accessibilityState={{ checked: value, disabled }}
       hitSlop={8}
       className={cn(disabled && "opacity-50", className)}
-      testID="switch"
+      testID={testID}
     >
       <Animated.View
         style={{
