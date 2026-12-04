@@ -25,6 +25,7 @@ export type ProjectLink = {
 };
 
 export type Project = {
+  id: string;
   title: string;
   description: string;
   statusText: string;

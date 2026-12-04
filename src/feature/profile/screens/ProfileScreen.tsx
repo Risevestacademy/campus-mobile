@@ -25,10 +25,10 @@ import {
   appearanceSubtitle,
   DefaultHeader,
   NewFeedbackBottomSheet,
-  ProfilePinnedProject,
   ProfileSeparatedCard,
+  ProjectCard,
 } from "../components";
-import { Project } from "../types";
+import { useProjectsStore } from "../store";
 
 const StyledLogOut = withUniwind(LogOut);
 
@@ -41,13 +41,18 @@ export function ProfileScreen() {
   const { logout, isLoading: isLoggingOut } = useLogout();
 
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const projects = useProjectsStore((state) => state.projects);
+  const pinnedProject = projects.find((project) => project.isPinned);
+  const projectCount = projects.length;
+  const pinnedCount = pinnedProject ? 1 : 0;
 
   const DESK = useMemo(
     () => [
       {
         title: "My projects",
-        subtitle: "3 projects · 1 pinned",
+        subtitle: `${projectCount} ${projectCount === 1 ? "project" : "projects"} · ${pinnedCount} pinned`,
         icon: FileText,
+        onPress: () => router.push("/projects"),
       },
       {
         title: "My desk",
@@ -61,7 +66,7 @@ export function ProfileScreen() {
         icon: UserRound,
       },
     ],
-    [router],
+    [router, projectCount, pinnedCount],
   );
   const SETTINGS = useMemo(
     () => [
@@ -92,26 +97,6 @@ export function ProfileScreen() {
     ],
     [appearance, theme],
   );
-  // Only one project can be pinned to a desk at a time.
-  const pinnedProject: Omit<Project, "description" | "isPinned"> | null = {
-    title: "Campus onboarding redesign",
-    statusText: "Now: reworking the sign-in screens",
-    links: [
-      {
-        link: "https://picsum.photos",
-        type: "design",
-      },
-      {
-        link: "https://picsum.photos",
-        type: "repo",
-      },
-      {
-        link: "https://picsum.photos",
-        type: "demo",
-      },
-    ],
-  };
-
   return (
     <SafeArea className="p-0" edges={[]}>
       <DefaultHeader />
@@ -124,7 +109,15 @@ export function ProfileScreen() {
             <Text color="secondary" variant="overline">
               Pinned to my desk
             </Text>
-            <ProfilePinnedProject project={pinnedProject} />
+            <ProjectCard
+              project={pinnedProject}
+              onPress={() =>
+                router.push({
+                  pathname: "/projects/[id]",
+                  params: { id: pinnedProject.id },
+                })
+              }
+            />
           </View>
         ) : null}
         <View className="gap-2 px-4">
