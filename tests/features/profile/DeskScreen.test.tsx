@@ -122,9 +122,16 @@ describe("DeskScreen", () => {
         await screen.findByText("Desks are claimed on desktop"),
       ).toBeTruthy();
       expect(screen.getByLabelText("Edit bio")).toBeTruthy();
-      expect(screen.getByTestId("availability-switch")).toBeTruthy();
-      expect(screen.getByTestId("waves-switch")).toBeTruthy();
-      expect(screen.getByTestId("portfolio-switch")).toBeTruthy();
+      // Nowhere to save them yet: on, as things are, and can't be changed.
+      for (const id of [
+        "availability-switch",
+        "waves-switch",
+        "portfolio-switch",
+      ]) {
+        expect(screen.getByTestId(id)).toBeDisabled();
+        expect(screen.getByTestId(id)).toBeChecked();
+      }
+      expect(screen.getAllByText("Coming soon")).toHaveLength(3);
       expect(screen.queryByLabelText(/^Go to/)).toBeNull();
       expect(ProfileService.viewMemberProfile).toHaveBeenCalledWith("me");
     });
