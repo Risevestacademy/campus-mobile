@@ -1,59 +1,40 @@
 import { Switch } from "@shared/components/atoms";
-import { Hand, Link, UserRound } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { Hand, Link, type LucideIcon, UserRound } from "lucide-react-native";
 
 import { ProfileSeparatedCard } from "./ProfileSeperatedCard";
 
+const SETTINGS: { icon: LucideIcon; title: string; testID: string }[] = [
+  {
+    icon: UserRound,
+    title: "Show my availability",
+    testID: "availability-switch",
+  },
+  { icon: Hand, title: "Let people wave at me", testID: "waves-switch" },
+  { icon: Link, title: "Show my portfolio link", testID: "portfolio-switch" },
+];
+
 /**
- * What others see at your desk. Local for now: the API has nowhere to keep
- * these yet.
+ * What others see at your desk. The API has nowhere to keep these yet, so
+ * each shows how it works today (on) and can't be changed: a switch that
+ * reset on leaving would let you think waves were off when they weren't.
  */
 export function DeskSettings() {
-  const [showAvailability, setShowAvailability] = useState(true);
-  const [allowWaves, setAllowWaves] = useState(true);
-  const [showPortfolio, setShowPortfolio] = useState(true);
-
-  const settings = useMemo(
-    () => [
-      {
-        icon: UserRound,
-        title: "Show my availability",
+  return (
+    <ProfileSeparatedCard
+      data={SETTINGS.map(({ icon, title, testID }) => ({
+        icon,
+        title,
+        subtitle: "Coming soon",
         suffix: (
           <Switch
-            value={showAvailability}
-            onChange={setShowAvailability}
-            accessibilityLabel="Show my availability"
-            testID="availability-switch"
+            value
+            onChange={() => {}}
+            disabled
+            accessibilityLabel={title}
+            testID={testID}
           />
         ),
-      },
-      {
-        icon: Hand,
-        title: "Let people wave at me",
-        suffix: (
-          <Switch
-            value={allowWaves}
-            onChange={setAllowWaves}
-            accessibilityLabel="Let people wave at me"
-            testID="waves-switch"
-          />
-        ),
-      },
-      {
-        icon: Link,
-        title: "Show my portfolio link",
-        suffix: (
-          <Switch
-            value={showPortfolio}
-            onChange={setShowPortfolio}
-            accessibilityLabel="Show my portfolio link"
-            testID="portfolio-switch"
-          />
-        ),
-      },
-    ],
-    [showAvailability, allowWaves, showPortfolio],
+      }))}
+    />
   );
-
-  return <ProfileSeparatedCard data={settings} />;
 }
