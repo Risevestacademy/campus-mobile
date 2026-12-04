@@ -5,6 +5,7 @@ import {
 } from "@shared/components/providers/ws";
 import { useWs } from "@shared/hooks/useWs";
 import type { ServerMessage, WebSocketState } from "@shared/lib/ws";
+import { useBackgroundHoldStore } from "@store/backgroundHold";
 import { useSessionStore } from "@store/session";
 import { act, render } from "@testing-library/react-native";
 import React from "react";
@@ -489,6 +490,65 @@ describe("WebSocketProvider app state", () => {
     expect(lastSocket()).not.toBe(socket);
     expect(lastSocket().url).toContain("enter=ifFree");
     expect(lastSocket().url).toContain("resume=conn-x");
+  });
+
+  describe("while something holds the app in the background", () => {
+    let release: () => void;
+
+    beforeEach(() => {
+      release = useBackgroundHoldStore
+        .getState()
+        .hold({ title: "In a call", text: "Library" });
+    });
+
+    afterEach(() => {
+      release();
+    });
+
+    async function goToBackground() {
+      appState.currentState = "background";
+      await setAppState("background");
+    }
+
+    it("keeps the socket open", async () => {
+      await renderProvider();
+      const socket = lastSocket();
+      await act(() => socket.open());
+
+      await goToBackground();
+
+      expect(socket.close).not.toHaveBeenCalled();
+      expect(currentSocket()).toBe(socket);
+    });
+
+    it("closes it once the hold lets go, if still away", async () => {
+      await renderProvider();
+      const socket = lastSocket();
+      await act(() => socket.open());
+      await goToBackground();
+
+      await act(async () => release());
+
+      expect(socket.close).toHaveBeenCalledTimes(1);
+      expect(currentSocket()).toBeNull();
+    });
+
+    it("reconnects on return when the OS cut the socket anyway", async () => {
+      await renderProvider();
+      const socket = lastSocket();
+      await act(() => socket.open());
+      await act(() => socket.receive({ ...WELCOME, connectionId: "conn-x" }));
+      await goToBackground();
+      // CLOSED, with no close event: a socket the OS killed while away.
+      socket.readyState = 3;
+
+      appState.currentState = "active";
+      await setAppState("active");
+      await act(async () => {});
+
+      expect(lastSocket()).not.toBe(socket);
+      expect(lastSocket().url).toContain("resume=conn-x");
+    });
   });
 
   it("closes the socket when the app goes to the background", async () => {

@@ -9,6 +9,10 @@ import {
   type WebSocketState,
   worldSocketUrl,
 } from "@shared/lib/ws";
+import {
+  isHeldInBackground,
+  useBackgroundHoldStore,
+} from "@store/backgroundHold";
 import { useSessionStore } from "@store/session";
 import React from "react";
 import { AppState } from "react-native";
@@ -104,8 +108,10 @@ export function WebSocketProvider({
     // rather than watching our own held avatar.
     let resumeId: string | null = null;
     // iOS suspends backgrounded apps, leaving sockets that look open but are
-    // dead. Drop the connection in the background and reopen on return.
-    let paused = AppState.currentState === "background";
+    // dead. Drop the connection in the background and reopen on return,
+    // unless something holds the app running there, like a call you're in.
+    let paused =
+      AppState.currentState === "background" && !isHeldInBackground();
     // Bumped by each connect and by teardown, so a token read that resolves
     // after a newer attempt (or after teardown) is dropped.
     let dial = 0;
@@ -285,17 +291,45 @@ export function WebSocketProvider({
       current.close();
     };
 
+    const pause = () => {
+      paused = true;
+      teardown();
+      if (!stopped) setConnection(CONNECTING);
+    };
+
+    const resume = () => {
+      paused = false;
+      attempt = 0;
+      if (!stopped) void connect();
+    };
+
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background") {
-        paused = true;
-        teardown();
-        if (!stopped) setConnection(CONNECTING);
-      } else if (state === "active" && paused) {
-        paused = false;
-        attempt = 0;
-        if (!stopped) void connect();
+        if (!isHeldInBackground()) pause();
+      } else if (state === "active") {
+        if (paused) {
+          resume();
+        } else if (ws && ws.readyState > WebSocket.OPEN && !stopped) {
+          // Held through the background, but the OS may still have cut it
+          // (closing or closed, without telling us).
+          teardown();
+          resume();
+        }
       }
     });
+
+    // A call ending while the app is away lets go of the socket too; one
+    // starting there (Android allows it) brings it back.
+    const unsubscribeHolds = useBackgroundHoldStore.subscribe(
+      ({ holds }, previous) => {
+        if (AppState.currentState !== "background") return;
+        if (holds.length === 0 && previous.holds.length > 0 && !paused) {
+          pause();
+        } else if (holds.length > 0 && paused) {
+          resume();
+        }
+      },
+    );
 
     // Like coming back from the background: admitted and resumeId survive,
     // so the new socket resumes the avatar instead of watching it.
@@ -313,6 +347,7 @@ export function WebSocketProvider({
       disposed = true;
       rejoinCurrent.current = () => {};
       subscription.remove();
+      unsubscribeHolds();
       teardown();
       setConnection(CONNECTING);
     };
