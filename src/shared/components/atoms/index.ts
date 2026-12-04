@@ -1,5 +1,6 @@
 export * from "./AtomsPreview";
 export * from "./Avatar";
+export * from "./AvatarStatus";
 export * from "./Button";
 export * from "./Card";
 export * from "./Checkbox";

@@ -10,6 +10,11 @@ import React from "react";
 
 export * from "./useFeedbackAttachments";
 
+const memberProfileKeys = {
+  all: ["profile/member"] as const,
+  detail: (id: string | undefined) => [...memberProfileKeys.all, id] as const,
+};
+
 export function useProfile() {
   const { data, isLoading, refetch, isRefetching, error } = useQuery({
     queryKey: ["user/me"],
@@ -29,7 +34,7 @@ export function useUpdateProfile() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["me"] }),
         queryClient.invalidateQueries({ queryKey: ["user/me"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile/member"] }),
+        queryClient.invalidateQueries({ queryKey: memberProfileKeys.all }),
       ]),
   });
 
@@ -109,11 +114,11 @@ export function useChangeAvatar() {
 
 /** Waits while `id` is unknown, e.g. until the signed-in user loads. */
 export function useGetMemberProfile(id: string | undefined) {
-  const { isLoading, data, refetch, error } = useQuery({
-    queryKey: ["profile/member", id],
+  const { isLoading, data, refetch, isRefetching, error } = useQuery({
+    queryKey: memberProfileKeys.detail(id),
     queryFn: () => ProfileService.viewMemberProfile(id!),
     enabled: Boolean(id),
   });
 
-  return { isLoading, data, refetch, error };
+  return { isLoading, data, refetch, isRefetching, error };
 }

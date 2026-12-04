@@ -1,15 +1,14 @@
 import type { CallParticipant } from "@shared/components";
 import {
+  AvatarStatus,
   Card,
   Divider,
   MultiAvatar,
   Row,
-  StatusDot,
   Text,
 } from "@shared/components/atoms";
-import { formatParticipantPresentation } from "@shared/helpers";
-import { useMeetingJoin } from "@shared/hooks/ui";
-import { useWs } from "@shared/hooks/useWs";
+import { deskRoute, formatParticipantPresentation } from "@shared/helpers";
+import { useWalk } from "@shared/hooks/useWalk";
 import type { Status } from "@shared/lib/generated/world-protocol";
 import {
   type Presence,
@@ -39,8 +38,7 @@ function nameOf(player: Presence) {
 export function HappeningAroundYou() {
   const ready = useWorldReady();
   const { space, earshot, inMySpace } = useAroundMe();
-  const { send } = useWs();
-  const { open } = useMeetingJoin();
+  const walk = useWalk();
   const call = useCurrentCall();
   const router = useRouter();
   // Only the device standing for you can walk.
@@ -51,14 +49,9 @@ export function HappeningAroundYou() {
   const spaceName = space?.name ?? "";
 
   const joinConversation = () => {
-    const participants = earshot.map((player) => ({ name: nameOf(player) }));
-    open({
-      spaceKey: space?.spaceKey ?? "",
-      title: formatParticipantPresentation(participants.map((p) => p.name)),
-      hostName: "",
-      startsAt: new Date(),
-      participants,
-      location: spaceName,
+    router.push({
+      pathname: "/(app)/space/[id]",
+      params: { id: space?.spaceKey ?? "" },
     });
   };
 
@@ -72,15 +65,15 @@ export function HappeningAroundYou() {
               call?.participants ??
               earshot.map((player) => ({ name: nameOf(player) })),
             desc: spaceName,
-            inCall: call !== null,
             onJoin: joinConversation,
           },
         ]
       : []),
     ...inMySpace.map((player) => ({
-      onNavigate: watching ? undefined : () => goTo(player.userId),
-      onOpen: () =>
-        router.push({ pathname: "/desk", params: { userId: player.userId } }),
+      onNavigate: watching
+        ? undefined
+        : () => walk({ type: "goTo", userId: player.userId }),
+      onOpen: () => router.push(deskRoute(player.userId)),
       id: player.userId,
       participants: [{ id: player.userId, name: nameOf(player) }],
       desc: spaceName,
@@ -88,10 +81,6 @@ export function HappeningAroundYou() {
       person: true,
     })),
   ];
-
-  const goTo = (id: string) => {
-    send({ type: "goTo", userId: id });
-  };
 
   return (
     <Card className="mx-6 gap-1 bg-bg-ink-card">
@@ -128,24 +117,19 @@ type HappeningProps = {
   id: string;
   participants: CallParticipant[];
   desc?: string;
-  /** You're already in it: shows a disabled "In call" in place of Join. */
-  inCall?: boolean;
   /** Only the conversation within earshot can be joined. */
   onJoin?: () => void;
   /** Rows for one person, outside the call, get Wave and Navigate. */
   person?: boolean;
   onWave?: () => void;
   onNavigate?: () => void;
-  /** A person's status, as a dot on their avatar. */
   status?: Status;
-  /** Opens their desk. */
   onOpen?: () => void;
 };
 
 function Happening({
   participants,
   desc,
-  inCall,
   onJoin,
   person,
   onWave,
@@ -166,7 +150,12 @@ function Happening({
         accessibilityValue={status ? { text: status } : undefined}
         className="flex-1 flex-row items-center gap-2"
       >
-        <View className="relative">
+        <AvatarStatus
+          status={status}
+          hideDot={!status}
+          ringClassName="border-bg-ink-card"
+          testID="status-dot"
+        >
           <MultiAvatar
             size={36}
             participants={participants.map((p) => ({
@@ -176,14 +165,7 @@ function Happening({
             }))}
             ringClassName="border-bg-ink-card border-[2px]"
           />
-          {status ? (
-            <StatusDot
-              status={status}
-              testID="status-dot"
-              className="absolute right-0 bottom-0 size-3 border-2 border-bg-ink-card"
-            />
-          ) : null}
-        </View>
+        </AvatarStatus>
         <View className="flex-1">
           <Text
             variant="label"
@@ -203,20 +185,7 @@ function Happening({
           ) : null}
         </View>
       </Pressable>
-      {inCall ? (
-        <Row
-          className="gap-1 rounded-full bg-overlay-white-15 px-3 py-1"
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel={`In call with ${who}`}
-          accessibilityState={{ disabled: true }}
-        >
-          <StyledAudioLines colorClassName="accent-text-rail" size={14} />
-          <Text className="text-text-rail" variant="label">
-            In call
-          </Text>
-        </Row>
-      ) : onJoin ? (
+      {onJoin ? (
         <Pressable
           onPress={onJoin}
           accessibilityRole="button"

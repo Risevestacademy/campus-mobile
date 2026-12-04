@@ -1,3 +1,4 @@
+import { SearchResultRow } from "@features/campus/components";
 import {
   searchCampus,
   toSearchHomeSections,
@@ -45,7 +46,13 @@ jest.mock("@shared/hooks/useDesks", () => ({
 }));
 
 jest.mock("@shared/hooks/useMe", () => ({
-  useMe: () => ({ data: { membership: { cohortId: "cohort-1" } } }),
+  useMe: () => ({
+    data: {
+      user: { id: "me" },
+      membership: { cohortId: "cohort-1" },
+      memberships: [{ cohortId: "cohort-1" }],
+    },
+  }),
 }));
 
 jest.mock("@features/campus/hooks/useMyDeskTarget", () => ({
@@ -166,6 +173,44 @@ describe("searchCampus with the cohort", () => {
       status: "available",
       spaceName: "Library",
     });
+  });
+
+  it("leaves you out by your user id before world connects", () => {
+    const offline = { ...world, selfId: null, players: {} };
+
+    const results = searchCampus(offline, "", cohort, "me");
+
+    expect(results.people?.map((r) => r.data.id)).toEqual([
+      "abe",
+      "ada",
+      "bea",
+    ]);
+  });
+});
+
+describe("SearchResultRow", () => {
+  const bea = { id: "bea", name: "Bea Okafor", onCampus: false };
+
+  it("isn't a button when it can't open the desk", async () => {
+    await render(<SearchResultRow result={{ type: "people", data: bea }} />);
+
+    expect(screen.queryByLabelText("Open Bea Okafor's desk")).toBeNull();
+  });
+
+  it("opens the desk when it can", async () => {
+    const onOpenPerson = jest.fn();
+    await render(
+      <SearchResultRow
+        result={{ type: "people", data: bea }}
+        actions={{ onOpenPerson }}
+      />,
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Open Bea Okafor's desk" }),
+    );
+
+    expect(onOpenPerson).toHaveBeenCalledWith(bea);
   });
 });
 

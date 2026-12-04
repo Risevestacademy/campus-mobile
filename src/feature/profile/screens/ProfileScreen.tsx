@@ -1,6 +1,7 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Button, Dialog, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
+import { deskRoute } from "@shared/helpers";
 import { useLogout } from "@shared/hooks/useLogout";
 import { useAppearanceStore } from "@store/appearance";
 import { useRouter } from "expo-router";
@@ -52,7 +53,7 @@ export function ProfileScreen() {
         title: "My desk",
         subtitle: "D-07 · Design faculty",
         icon: Armchair,
-        onPress: () => router.push("/(app)/desk"),
+        onPress: () => router.push(deskRoute()),
       },
       {
         title: "My character",

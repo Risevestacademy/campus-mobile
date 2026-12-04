@@ -1,3 +1,4 @@
+import { useMe } from "@shared/hooks/useMe";
 import { useWorldStore } from "@store/world";
 import React from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -21,10 +22,15 @@ export function useCampusSearch(query: string, filter: SearchFilter) {
     })),
   );
   const cohort = useCohortPeople();
+  const meId = useMe().data?.user.id;
   const deferredQuery = React.useDeferredValue(query);
 
   return React.useMemo(
-    () => toSearchSections(searchCampus(world, deferredQuery, cohort), filter),
-    [world, deferredQuery, cohort, filter],
+    () =>
+      toSearchSections(
+        searchCampus(world, deferredQuery, cohort, meId),
+        filter,
+      ),
+    [world, deferredQuery, cohort, meId, filter],
   );
 }

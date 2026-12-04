@@ -1,5 +1,5 @@
 import { DeskScreen } from "@features/profile";
 
-export default function Index() {
+export default function DeskIndex() {
   return <DeskScreen />;
 }
