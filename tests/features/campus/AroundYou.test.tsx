@@ -69,12 +69,30 @@ describe("HappeningAroundYou", () => {
     expect(screen.getByText("Nobody else is here right now.")).toBeTruthy();
   });
 
+  it("opens somebody's desk from their row", async () => {
+    arrive(player("Bo"));
+    await render(<HappeningAroundYou />);
+
+    await fireEvent.press(screen.getByLabelText("Open Bo's desk"));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/desk",
+      params: { userId: "Bo" },
+    });
+  });
+
   it("lists people in your space with their status, Wave and Navigate", async () => {
     arrive(player("Bo", { status: "busy" }));
     await render(<HappeningAroundYou />);
 
     expect(screen.getByText("Bo")).toBeTruthy();
-    expect(screen.getByText("Busy · Library")).toBeTruthy();
+    // Status shows as a dot on the avatar, not in words.
+    expect(screen.queryByText(/Busy/)).toBeNull();
+    // In the card's header, and under Bo's name.
+    expect(screen.getAllByText("Library")).toHaveLength(2);
+    expect(screen.getByLabelText("Open Bo's desk")).toHaveAccessibilityValue({
+      text: "busy",
+    });
     expect(screen.getByLabelText("Wave at Bo")).toBeTruthy();
     expect(screen.getByLabelText("Navigate to Bo")).toBeTruthy();
     expect(screen.queryByText("Join")).toBeNull();

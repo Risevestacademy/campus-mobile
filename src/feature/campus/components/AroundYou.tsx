@@ -1,13 +1,15 @@
 import type { CallParticipant } from "@shared/components";
 import {
+  AvatarStatus,
   Card,
   Divider,
   MultiAvatar,
   Row,
   Text,
 } from "@shared/components/atoms";
-import { capitalize, formatParticipantPresentation } from "@shared/helpers";
-import { useWs } from "@shared/hooks/useWs";
+import { deskRoute, formatParticipantPresentation } from "@shared/helpers";
+import { useWalk } from "@shared/hooks/useWalk";
+import type { Status } from "@shared/lib/generated/world-protocol";
 import {
   type Presence,
   useAroundMe,
@@ -36,9 +38,9 @@ function nameOf(player: Presence) {
 export function HappeningAroundYou() {
   const ready = useWorldReady();
   const { space, earshot, inMySpace } = useAroundMe();
-  const { send } = useWs();
-  const router = useRouter();
+  const walk = useWalk();
   const call = useCurrentCall();
+  const router = useRouter();
   // Only the device standing for you can walk.
   const watching = useIsWatching();
 
@@ -68,17 +70,17 @@ export function HappeningAroundYou() {
         ]
       : []),
     ...inMySpace.map((player) => ({
-      onNavigate: watching ? undefined : () => goTo(player.userId),
+      onNavigate: watching
+        ? undefined
+        : () => walk({ type: "goTo", userId: player.userId }),
+      onOpen: () => router.push(deskRoute(player.userId)),
       id: player.userId,
       participants: [{ id: player.userId, name: nameOf(player) }],
-      desc: [capitalize(player.status), spaceName].filter(Boolean).join(" · "),
+      desc: spaceName,
+      status: player.status,
       person: true,
     })),
   ];
-
-  const goTo = (id: string) => {
-    send({ type: "goTo", userId: id });
-  };
 
   return (
     <Card className="mx-6 gap-1 bg-bg-ink-card">
@@ -121,6 +123,8 @@ type HappeningProps = {
   person?: boolean;
   onWave?: () => void;
   onNavigate?: () => void;
+  status?: Status;
+  onOpen?: () => void;
 };
 
 function Happening({
@@ -130,38 +134,57 @@ function Happening({
   person,
   onWave,
   onNavigate,
+  onOpen,
+  status,
 }: HappeningProps) {
   const who = formatParticipantPresentation(participants.map((p) => p.name));
 
   return (
     <Row className="border-text-on-accent">
-      <MultiAvatar
-        size={36}
-        participants={participants.map((p) => ({
-          id: p.id,
-          imageUrl: p.imageUrl,
-          placeholder: p.initial ?? p.name[0] ?? "",
-        }))}
-        ringClassName="border-bg-ink-card border-[2px]"
-      />
-      <View className="flex-1">
-        <Text
-          variant="label"
-          numberOfLines={1}
-          className="overflow-hidden text-ellipsis text-text-on-dark"
+      <Pressable
+        onPress={onOpen}
+        disabled={!onOpen}
+        accessibilityRole={onOpen ? "button" : undefined}
+        accessibilityLabel={onOpen ? `Open ${who}'s desk` : undefined}
+        // The dot says this to sighted people.
+        accessibilityValue={status ? { text: status } : undefined}
+        className="flex-1 flex-row items-center gap-2"
+      >
+        <AvatarStatus
+          status={status}
+          hideDot={!status}
+          ringClassName="border-bg-ink-card"
+          testID="status-dot"
         >
-          {who}
-        </Text>
-        {desc ? (
+          <MultiAvatar
+            size={36}
+            participants={participants.map((p) => ({
+              id: p.id,
+              imageUrl: p.imageUrl,
+              placeholder: p.initial ?? p.name[0] ?? "",
+            }))}
+            ringClassName="border-bg-ink-card border-[2px]"
+          />
+        </AvatarStatus>
+        <View className="flex-1">
           <Text
-            variant="caption"
+            variant="label"
             numberOfLines={1}
-            className="overflow-hidden text-ellipsis text-text-rail"
+            className="overflow-hidden text-ellipsis text-text-on-dark"
           >
-            {desc}
+            {who}
           </Text>
-        ) : null}
-      </View>
+          {desc ? (
+            <Text
+              variant="caption"
+              numberOfLines={1}
+              className="overflow-hidden text-ellipsis text-text-rail"
+            >
+              {desc}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
       {onJoin ? (
         <Pressable
           onPress={onJoin}
