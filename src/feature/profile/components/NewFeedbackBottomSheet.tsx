@@ -510,7 +510,6 @@ export const NewFeedbackBottomSheet = React.forwardRef<BottomSheetModal>(
           // Scrolls once the form is taller than the screen, so Send stays
           // reachable on small phones and with the keyboard up.
           scrollable
-          keyboardBlurBehavior="restore"
         >
           <FeedbackForm sending={sending} onSend={send} />
         </BottomSheet>
