@@ -1,4 +1,5 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { ProjectCard } from "@shared/components";
 import { Button, Dialog, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { deskRoute } from "@shared/helpers";
@@ -16,7 +17,7 @@ import {
   UserRound,
 } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useUniwind, withUniwind } from "uniwind";
 
 import {
@@ -25,10 +26,9 @@ import {
   appearanceSubtitle,
   DefaultHeader,
   NewFeedbackBottomSheet,
-  ProfilePinnedProject,
   ProfileSeparatedCard,
 } from "../components";
-import { Project } from "../types";
+import { useProjectsStore } from "../store";
 
 const StyledLogOut = withUniwind(LogOut);
 
@@ -41,13 +41,18 @@ export function ProfileScreen() {
   const { logout, isLoading: isLoggingOut } = useLogout();
 
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const projects = useProjectsStore((state) => state.projects);
+  const pinnedProject = projects.find((project) => project.isPinned);
+  const projectCount = projects.length;
+  const pinnedCount = pinnedProject ? 1 : 0;
 
   const DESK = useMemo(
     () => [
       {
         title: "My projects",
-        subtitle: "3 projects · 1 pinned",
+        subtitle: `${projectCount} ${projectCount === 1 ? "project" : "projects"} · ${pinnedCount} pinned`,
         icon: FileText,
+        onPress: () => router.push("/projects"),
       },
       {
         title: "My desk",
@@ -61,7 +66,7 @@ export function ProfileScreen() {
         icon: UserRound,
       },
     ],
-    [router],
+    [router, projectCount, pinnedCount],
   );
   const SETTINGS = useMemo(
     () => [
@@ -92,41 +97,6 @@ export function ProfileScreen() {
     ],
     [appearance, theme],
   );
-  const projects: Omit<Project, "description" | "isPinned">[] = [
-    {
-      title: "Campus onboarding redesign",
-      statusText: "Now: reworking the sign-in screens",
-      links: [
-        {
-          link: "https://picsum.photos",
-          type: "design",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "repo",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "demo",
-        },
-      ],
-    },
-    {
-      title: "Writing a garbage collector",
-      statusText: "Now: Restructuring the language",
-      links: [
-        {
-          link: "https://picsum.photos",
-          type: "repo",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "demo",
-        },
-      ],
-    },
-  ];
-
   return (
     <SafeArea className="p-0" edges={[]}>
       <DefaultHeader />
@@ -134,22 +104,22 @@ export function ProfileScreen() {
         contentContainerClassName="py-4 gap-2"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-2">
-          <Text color="secondary" variant="overline" className="pl-4">
-            Pinned to my desk
-          </Text>
-          <FlatList
-            pagingEnabled
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            data={projects}
-            renderItem={({ item: e }) => (
-              <View className="w-screen px-4">
-                <ProfilePinnedProject project={e} />
-              </View>
-            )}
-          />
-        </View>
+        {pinnedProject ? (
+          <View className="gap-2 px-4">
+            <Text color="secondary" variant="overline">
+              Pinned to my desk
+            </Text>
+            <ProjectCard
+              project={pinnedProject}
+              onPress={() =>
+                router.push({
+                  pathname: "/projects/[id]",
+                  params: { id: pinnedProject.id },
+                })
+              }
+            />
+          </View>
+        ) : null}
         <View className="gap-2 px-4">
           <ProfileSeparatedCard data={DESK} />
           <Text color="secondary" variant="overline">
