@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useUniwind, withUniwind } from "uniwind";
 
 import {
@@ -92,40 +92,25 @@ export function ProfileScreen() {
     ],
     [appearance, theme],
   );
-  const projects: Omit<Project, "description" | "isPinned">[] = [
-    {
-      title: "Campus onboarding redesign",
-      statusText: "Now: reworking the sign-in screens",
-      links: [
-        {
-          link: "https://picsum.photos",
-          type: "design",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "repo",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "demo",
-        },
-      ],
-    },
-    {
-      title: "Writing a garbage collector",
-      statusText: "Now: Restructuring the language",
-      links: [
-        {
-          link: "https://picsum.photos",
-          type: "repo",
-        },
-        {
-          link: "https://picsum.photos",
-          type: "demo",
-        },
-      ],
-    },
-  ];
+  // Only one project can be pinned to a desk at a time.
+  const pinnedProject: Omit<Project, "description" | "isPinned"> | null = {
+    title: "Campus onboarding redesign",
+    statusText: "Now: reworking the sign-in screens",
+    links: [
+      {
+        link: "https://picsum.photos",
+        type: "design",
+      },
+      {
+        link: "https://picsum.photos",
+        type: "repo",
+      },
+      {
+        link: "https://picsum.photos",
+        type: "demo",
+      },
+    ],
+  };
 
   return (
     <SafeArea className="p-0" edges={[]}>
@@ -134,22 +119,14 @@ export function ProfileScreen() {
         contentContainerClassName="py-4 gap-2"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-2">
-          <Text color="secondary" variant="overline" className="pl-4">
-            Pinned to my desk
-          </Text>
-          <FlatList
-            pagingEnabled
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            data={projects}
-            renderItem={({ item: e }) => (
-              <View className="w-screen px-4">
-                <ProfilePinnedProject project={e} />
-              </View>
-            )}
-          />
-        </View>
+        {pinnedProject ? (
+          <View className="gap-2 px-4">
+            <Text color="secondary" variant="overline">
+              Pinned to my desk
+            </Text>
+            <ProfilePinnedProject project={pinnedProject} />
+          </View>
+        ) : null}
         <View className="gap-2 px-4">
           <ProfileSeparatedCard data={DESK} />
           <Text color="secondary" variant="overline">
