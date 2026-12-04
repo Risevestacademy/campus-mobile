@@ -77,6 +77,19 @@ describe("useChangeAvatar", () => {
     expect(setAvatar).not.toHaveBeenCalled();
   });
 
+  it("says so when the photo library can't be opened", async () => {
+    pick.mockRejectedValue(new Error("no activity"));
+    const { result } = await renderChangeAvatar();
+
+    await act(() => result.current.change());
+
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith(
+      "Your photos couldn't be opened. Try again.",
+      "Picture not changed",
+    );
+  });
+
   it("uploads the picked photo and sets it as your picture", async () => {
     pick.mockResolvedValue({ canceled: false, assets: [photo] });
     const { result } = await renderChangeAvatar();

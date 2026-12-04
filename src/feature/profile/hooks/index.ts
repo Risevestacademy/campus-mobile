@@ -84,13 +84,23 @@ export function useChangeAvatar() {
   });
 
   const change = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-      exif: false,
-    });
+    let result: ImagePicker.ImagePickerResult;
+    try {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 1,
+        exif: false,
+      });
+    } catch {
+      // Some Android devices throw for permissions or a missing activity.
+      toast.error(
+        "Your photos couldn't be opened. Try again.",
+        "Picture not changed",
+      );
+      return;
+    }
     const asset = result.assets?.[0];
     if (result.canceled || !asset) return;
 
