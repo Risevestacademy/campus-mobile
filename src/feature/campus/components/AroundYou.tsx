@@ -8,7 +8,6 @@ import {
   Text,
 } from "@shared/components/atoms";
 import { deskRoute, formatParticipantPresentation } from "@shared/helpers";
-import { useMeetingJoin } from "@shared/hooks/ui";
 import { useWalk } from "@shared/hooks/useWalk";
 import type { Status } from "@shared/lib/generated/world-protocol";
 import {
@@ -40,7 +39,6 @@ export function HappeningAroundYou() {
   const ready = useWorldReady();
   const { space, earshot, inMySpace } = useAroundMe();
   const walk = useWalk();
-  const { open } = useMeetingJoin();
   const call = useCurrentCall();
   const router = useRouter();
   // Only the device standing for you can walk.
@@ -187,20 +185,7 @@ function Happening({
           ) : null}
         </View>
       </Pressable>
-      {inCall ? (
-        <Row
-          className="gap-1 rounded-full bg-overlay-white-15 px-3 py-1"
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel={`In call with ${who}`}
-          accessibilityState={{ disabled: true }}
-        >
-          <StyledAudioLines colorClassName="accent-text-rail" size={14} />
-          <Text className="text-text-rail" variant="label">
-            In call
-          </Text>
-        </Row>
-      ) : onJoin ? (
+      {onJoin ? (
         <Pressable
           onPress={onJoin}
           accessibilityRole="button"
