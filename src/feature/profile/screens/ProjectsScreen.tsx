@@ -70,7 +70,7 @@ export function ProjectsScreen() {
         }
         ListFooterComponent={
           <Card className="mt-2">
-            <Row align="start">
+            <Row align="center">
               <StyledArmchair size={14} colorClassName="accent-text-muted" />
               <Text variant="caption" color="secondary" className="flex-1">
                 Projects belong to you, not your desk. They move with you if

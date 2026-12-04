@@ -209,7 +209,7 @@ export function EditProjectScreen() {
             className="py-2"
           >
             <Row>
-              <StyledTrash size={16} colorClassName="accent-text-danger-icon" />
+              <StyledTrash size={15} colorClassName="accent-text-danger-icon" />
               <Text variant="label" className="text-text-danger">
                 Delete project
               </Text>
