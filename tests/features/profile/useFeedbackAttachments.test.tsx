@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 
 const mockUpload = jest.fn();
 const mockToastError = jest.fn();
+let mockLimits: { maxAttachments: number; kinds: [] } | undefined;
 
 jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: jest.fn(),
@@ -12,7 +13,7 @@ jest.mock("expo-image-picker", () => ({
 
 jest.mock("@shared/hooks/useUpload", () => ({
   useUpload: () => ({ upload: mockUpload }),
-  useUploadLimits: () => ({ data: { maxAttachments: 3, kinds: [] } }),
+  useUploadLimits: () => ({ data: mockLimits }),
 }));
 
 jest.mock("@shared/components/atoms", () => ({
@@ -33,6 +34,7 @@ const asset = (name: string) => ({
 describe("useFeedbackAttachments", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLimits = { maxAttachments: 3, kinds: [] };
   });
 
   it("uploads each picked screenshot and hands over the ids in order", async () => {
@@ -104,6 +106,101 @@ describe("useFeedbackAttachments", () => {
 
     expect(ids).toBeNull();
     expect(result.current.items[0]?.state).toBe("expired");
+  });
+
+  it("keeps refusing to send while an expired one is still listed", async () => {
+    pick.mockResolvedValue({
+      canceled: false,
+      assets: [asset("old.png"), asset("new.png")],
+    });
+    mockUpload
+      .mockResolvedValueOnce({ mediaId: "media-old", attachBy: 1_000 })
+      .mockResolvedValueOnce({ mediaId: "media-new", attachBy: Infinity });
+    const { result } = await renderHook(() => useFeedbackAttachments());
+    await act(() => result.current.add());
+
+    await act(() => {
+      result.current.take(2_000);
+    });
+    let ids: string[] | null = [];
+    await act(() => {
+      ids = result.current.take(2_000);
+    });
+
+    expect(ids).toBeNull();
+    expect(result.current.blocked).toBe(true);
+  });
+
+  it("won't send without one that failed until it's removed", async () => {
+    pick.mockResolvedValue({
+      canceled: false,
+      assets: [asset("a.png"), asset("b.png")],
+    });
+    mockUpload
+      .mockResolvedValueOnce({ mediaId: "media-a", attachBy: Infinity })
+      .mockRejectedValueOnce(new Error("network"));
+    const { result } = await renderHook(() => useFeedbackAttachments());
+    await act(() => result.current.add());
+
+    expect(result.current.blocked).toBe(true);
+    let ids: string[] | null = [];
+    await act(() => {
+      ids = result.current.take();
+    });
+    expect(ids).toBeNull();
+
+    await act(() => result.current.remove(result.current.items[1]!.key));
+    await act(() => {
+      ids = result.current.take();
+    });
+    expect(result.current.blocked).toBe(false);
+    expect(ids).toEqual(["media-a"]);
+  });
+
+  it("opens one picker at a time, so a quick second tap can't go over", async () => {
+    let choose: (value: unknown) => void = () => {};
+    pick.mockReturnValue(
+      new Promise((resolve) => {
+        choose = resolve;
+      }),
+    );
+    mockUpload.mockResolvedValue({ mediaId: "m", attachBy: Infinity });
+    const { result } = await renderHook(() => useFeedbackAttachments());
+
+    await act(async () => {
+      const first = result.current.add();
+      const second = result.current.add();
+      choose({
+        canceled: false,
+        assets: [asset("a.png"), asset("b.png"), asset("c.png")],
+      });
+      await Promise.all([first, second]);
+    });
+
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(result.current.items).toHaveLength(3);
+  });
+
+  it("can't add until the limits are known", async () => {
+    mockLimits = undefined;
+    const { result } = await renderHook(() => useFeedbackAttachments());
+
+    expect(result.current.canAdd).toBe(false);
+    await act(() => result.current.add());
+    expect(pick).not.toHaveBeenCalled();
+  });
+
+  it("says so when the photo library can't be opened", async () => {
+    pick.mockRejectedValue(new Error("no activity"));
+    const { result } = await renderHook(() => useFeedbackAttachments());
+
+    await act(() => result.current.add());
+
+    expect(result.current.items).toEqual([]);
+    expect(mockToastError).toHaveBeenCalledWith(
+      "Your photos couldn't be opened. Try again.",
+      "Screenshot not added",
+    );
   });
 
   it("drops a removed screenshot", async () => {

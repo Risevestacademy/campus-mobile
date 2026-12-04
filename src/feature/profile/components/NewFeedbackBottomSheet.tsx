@@ -216,6 +216,7 @@ function Screenshots({
 }) {
   const { items, add, remove, canAdd, max } = attachments;
   const expired = items.some((item) => item.state === "expired");
+  const failed = items.some((item) => item.state === "failed");
 
   return (
     <View className="gap-2">
@@ -242,6 +243,12 @@ function Screenshots({
       {expired ? (
         <Text variant="caption" className="text-text-danger">
           Some screenshots went up too long ago. Remove them and add them again.
+        </Text>
+      ) : null}
+      {failed ? (
+        <Text variant="caption" className="text-text-danger">
+          Some screenshots didn&apos;t upload. Remove them to send without them,
+          or add them again.
         </Text>
       ) : null}
       {canAdd ? (
@@ -288,7 +295,7 @@ function FeedbackForm({
 
   const submit = () => {
     const attachmentIds = attachments.take();
-    // Marked expired; the list says to add them again.
+    // Some can't be sent; the list says which to remove or add again.
     if (!attachmentIds) return;
     onSend({
       type: selectedType,
@@ -377,8 +384,13 @@ function FeedbackForm({
         </Text>
       </Row>
       <Button
-        // The API needs both a title and details; screenshots must be up.
-        disabled={!title.trim() || !details.trim() || attachments.isUploading}
+        // The API needs both a title and details; every screenshot must be up.
+        disabled={
+          !title.trim() ||
+          !details.trim() ||
+          attachments.isUploading ||
+          attachments.blocked
+        }
         loading={sending}
         onPress={submit}
       >

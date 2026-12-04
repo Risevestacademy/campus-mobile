@@ -17,7 +17,7 @@ export type FeedbackAttachment = {
   attachBy?: number;
 };
 
-/** Until the limits load; the API's documented default. */
+/** Shown until the limits load; the API's documented default. */
 const DEFAULT_MAX = 10;
 
 let nextKey = 0;
@@ -32,25 +32,51 @@ export function useFeedbackAttachments() {
   const { data: limits } = useUploadLimits();
   const max = limits?.maxAttachments ?? DEFAULT_MAX;
   const [items, setItems] = React.useState<FeedbackAttachment[]>([]);
+  // The list as it is now, not as it was at the last render: a quick second
+  // tap, or an upload finishing, must see the first one's changes.
+  const latest = React.useRef<FeedbackAttachment[]>([]);
+  const picking = React.useRef(false);
+
+  const commit = (
+    change: (list: FeedbackAttachment[]) => FeedbackAttachment[],
+  ) => {
+    latest.current = change(latest.current);
+    setItems(latest.current);
+  };
 
   const update = (key: string, patch: Partial<FeedbackAttachment>) =>
     // A removed screenshot has no row left to update.
-    setItems((list) =>
+    commit((list) =>
       list.map((item) => (item.key === key ? { ...item, ...patch } : item)),
     );
 
   const add = async () => {
-    const room = max - items.length;
-    if (room <= 0) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsMultipleSelection: true,
-      selectionLimit: room,
-      quality: 1,
-      exif: false,
-    });
+    // Until the limits load, the most allowed isn't known.
+    if (!limits || picking.current) return;
+    if (limits.maxAttachments - latest.current.length <= 0) return;
+
+    picking.current = true;
+    let result: ImagePicker.ImagePickerResult;
+    try {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: limits.maxAttachments - latest.current.length,
+        quality: 1,
+        exif: false,
+      });
+    } catch {
+      toast.error(
+        "Your photos couldn't be opened. Try again.",
+        "Screenshot not added",
+      );
+      return;
+    } finally {
+      picking.current = false;
+    }
     if (result.canceled) return;
 
+    const room = limits.maxAttachments - latest.current.length;
     const picked = result.assets.slice(0, room).map((asset) => ({
       asset,
       item: {
@@ -59,7 +85,7 @@ export function useFeedbackAttachments() {
         state: "uploading" as const,
       },
     }));
-    setItems((list) => [...list, ...picked.map(({ item }) => item)]);
+    commit((list) => [...list, ...picked.map(({ item }) => item)]);
 
     await Promise.all(
       picked.map(async ({ asset, item }) => {
@@ -84,24 +110,28 @@ export function useFeedbackAttachments() {
   };
 
   const remove = (key: string) =>
-    setItems((list) => list.filter((item) => item.key !== key));
+    commit((list) => list.filter((item) => item.key !== key));
 
   /**
-   * The ids to send, in order. Null, with the stale ones marked expired,
-   * when any went up too long ago to attach; those need adding again.
+   * The ids to send, in order. Null unless every screenshot can be sent:
+   * stale ones are marked expired, and those and any that failed must be
+   * removed (or added again) first, so none is left out without a word.
    */
   const take = (now = Date.now()): string[] | null => {
-    const ready = items.filter((item) => item.state === "ready");
-    const stale = ready.filter((item) => (item.attachBy ?? 0) <= now);
+    const list = latest.current;
+    const stale = list.filter(
+      (item) => item.state === "ready" && (item.attachBy ?? 0) <= now,
+    );
     if (stale.length > 0) {
-      setItems((list) =>
-        list.map((item) =>
+      commit((current) =>
+        current.map((item) =>
           stale.includes(item) ? { ...item, state: "expired" } : item,
         ),
       );
       return null;
     }
-    return ready.map((item) => item.mediaId!);
+    if (list.some((item) => item.state !== "ready")) return null;
+    return list.map((item) => item.mediaId!);
   };
 
   return {
@@ -110,7 +140,11 @@ export function useFeedbackAttachments() {
     remove,
     take,
     max,
-    canAdd: items.length < max,
+    canAdd: Boolean(limits) && items.length < max,
     isUploading: items.some((item) => item.state === "uploading"),
+    /** Some failed or expired: they must be removed before sending. */
+    blocked: items.some(
+      (item) => item.state === "failed" || item.state === "expired",
+    ),
   };
 }
