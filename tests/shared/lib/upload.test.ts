@@ -24,6 +24,7 @@ jest.mock("expo-image-manipulator", () => {
     })),
   };
   return {
+    mockImages: { original, image },
     SaveFormat: { JPEG: "jpeg", PNG: "png", WEBP: "webp" },
     ImageManipulator: {
       manipulate: jest.fn(() => {
@@ -154,5 +155,24 @@ describe("prepareImage", () => {
     const edit = mockContexts[1]!;
     expect(edit.crop).not.toHaveBeenCalled();
     expect(edit.resize).toHaveBeenCalledWith({ width: 2560, height: null });
+  });
+
+  it("frees both bitmaps even when saving fails", async () => {
+    const { original, image } = jest.requireMock<{
+      mockImages: {
+        original: { release: jest.Mock };
+        image: { release: jest.Mock; saveAsync: jest.Mock };
+      };
+    }>("expo-image-manipulator").mockImages;
+    original.release.mockClear();
+    image.release.mockClear();
+    image.saveAsync.mockRejectedValueOnce(new Error("disk full"));
+
+    await expect(
+      prepareImage("file:///photo.heic", "attachment"),
+    ).rejects.toThrow("disk full");
+
+    expect(original.release).toHaveBeenCalledTimes(1);
+    expect(image.release).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,8 @@
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import {
+  ImageManipulator,
+  type ImageRef,
+  SaveFormat,
+} from "expo-image-manipulator";
 
 /** avatar: square, 512×512. attachment: long edge at most 2560 px. */
 export type ImagePreset = "avatar" | "attachment";
@@ -42,28 +46,33 @@ export async function prepareImage(
   preset: ImagePreset,
 ): Promise<PreparedImage> {
   const original = await ImageManipulator.manipulate(uri).renderAsync();
-  const context = ImageManipulator.manipulate(original);
+  let image: ImageRef | undefined;
+  let saved: { uri: string; width: number; height: number };
+  // Full-size bitmaps live natively: free them even if a step throws.
+  try {
+    const context = ImageManipulator.manipulate(original);
+    if (preset === "avatar") {
+      context
+        .crop(centreSquare(original.width, original.height))
+        .resize({ width: AVATAR_SIZE, height: AVATAR_SIZE });
+    } else {
+      const size = fitLongEdge(
+        original.width,
+        original.height,
+        ATTACHMENT_LONG_EDGE,
+      );
+      if (size) context.resize(size);
+    }
 
-  if (preset === "avatar") {
-    context
-      .crop(centreSquare(original.width, original.height))
-      .resize({ width: AVATAR_SIZE, height: AVATAR_SIZE });
-  } else {
-    const size = fitLongEdge(
-      original.width,
-      original.height,
-      ATTACHMENT_LONG_EDGE,
-    );
-    if (size) context.resize(size);
+    image = await context.renderAsync();
+    saved = await image.saveAsync({
+      format: SaveFormat.JPEG,
+      compress: preset === "avatar" ? 0.85 : 0.8,
+    });
+  } finally {
+    original.release();
+    image?.release();
   }
-
-  const image = await context.renderAsync();
-  const saved = await image.saveAsync({
-    format: SaveFormat.JPEG,
-    compress: preset === "avatar" ? 0.85 : 0.8,
-  });
-  original.release();
-  image.release();
 
   return {
     uri: saved.uri,
