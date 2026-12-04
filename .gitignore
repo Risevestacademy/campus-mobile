@@ -52,3 +52,6 @@ example
 docs/plans
 
 .env
+# Gradle output from building local native modules
+modules/*/android/build/
+modules/*/android/.cxx/
