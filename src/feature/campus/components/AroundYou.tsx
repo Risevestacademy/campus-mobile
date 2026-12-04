@@ -51,14 +51,9 @@ export function HappeningAroundYou() {
   const spaceName = space?.name ?? "";
 
   const joinConversation = () => {
-    const participants = earshot.map((player) => ({ name: nameOf(player) }));
-    open({
-      spaceKey: space?.spaceKey ?? "",
-      title: formatParticipantPresentation(participants.map((p) => p.name)),
-      hostName: "",
-      startsAt: new Date(),
-      participants,
-      location: spaceName,
+    router.push({
+      pathname: "/(app)/space/[id]",
+      params: { id: space?.spaceKey ?? "" },
     });
   };
 
@@ -72,7 +67,6 @@ export function HappeningAroundYou() {
               call?.participants ??
               earshot.map((player) => ({ name: nameOf(player) })),
             desc: spaceName,
-            inCall: call !== null,
             onJoin: joinConversation,
           },
         ]
@@ -125,8 +119,6 @@ type HappeningProps = {
   id: string;
   participants: CallParticipant[];
   desc?: string;
-  /** You're already in it: shows a disabled "In call" in place of Join. */
-  inCall?: boolean;
   /** Only the conversation within earshot can be joined. */
   onJoin?: () => void;
   /** Rows for one person, outside the call, get Wave and Navigate. */
@@ -140,7 +132,6 @@ type HappeningProps = {
 function Happening({
   participants,
   desc,
-  inCall,
   onJoin,
   person,
   onWave,

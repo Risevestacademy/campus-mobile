@@ -1,8 +1,14 @@
 import "../global.css";
+import "@core/media/bootstrap";
 
 import { registerSessionExpirationHandler } from "@core/api";
 import { GOOGLE_SIGN_IN_CONFIG } from "@core/auth/googleSignIn";
 import { RealtimeProvider } from "@core/realtime";
+import {
+  BroadcastHost,
+  SpaceCallProvider,
+  SpaceRoomHost,
+} from "@features/room";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Toast } from "@shared/components/atoms";
 import { MeetingJoinProvider } from "@shared/hooks/ui/useMeetingJoin";
@@ -59,20 +65,28 @@ export default function RootLayout() {
                 <MeetingJoinProvider>
                   <KeyboardProvider>
                     <StatusBar style={"dark"} />
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle,
-                        animation: "fade",
-                      }}
-                    >
-                      <Stack.Protected guard={canAccessAuth}>
-                        <Stack.Screen name="(auth)" />
-                      </Stack.Protected>
-                      <Stack.Protected guard={canAccessApp}>
-                        <Stack.Screen name="(app)" />
-                      </Stack.Protected>
-                    </Stack>
+                    <SpaceCallProvider>
+                      {/* Around the screens: both calls run app-wide. You
+                          stay in the broadcast room wherever you go. */}
+                      <BroadcastHost>
+                        <SpaceRoomHost>
+                          <Stack
+                            screenOptions={{
+                              headerShown: false,
+                              contentStyle,
+                              animation: "fade",
+                            }}
+                          >
+                            <Stack.Protected guard={canAccessAuth}>
+                              <Stack.Screen name="(auth)" />
+                            </Stack.Protected>
+                            <Stack.Protected guard={canAccessApp}>
+                              <Stack.Screen name="(app)" />
+                            </Stack.Protected>
+                          </Stack>
+                        </SpaceRoomHost>
+                      </BroadcastHost>
+                    </SpaceCallProvider>
                     <Toast />
                   </KeyboardProvider>
                 </MeetingJoinProvider>
