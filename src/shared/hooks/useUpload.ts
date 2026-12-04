@@ -5,7 +5,7 @@ import {
   UploadError,
   UploadService,
 } from "@services/uploads";
-import { contentTypeOf, REENCODED_IMAGE_TYPES } from "@shared/lib/mime";
+import { contentTypeOf, mustReencode } from "@shared/lib/mime";
 import { prepareImage } from "@shared/lib/prepareImage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { File } from "expo-file-system";
@@ -55,10 +55,7 @@ export function useUpload(kind: MediaKind) {
       const reported = contentTypeOf(name, mimeType);
 
       let file = { uri, contentType: reported, fileName };
-      if (
-        kind === "avatar" ||
-        (reported && REENCODED_IMAGE_TYPES.includes(reported))
-      ) {
+      if (kind === "avatar" || mustReencode(reported)) {
         const image = await prepareImage(
           uri,
           kind === "avatar" ? "avatar" : "attachment",

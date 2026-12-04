@@ -21,6 +21,13 @@ const BY_EXTENSION: Record<string, string> = {
 
 const GENERIC = "application/octet-stream";
 
+/** Non-standard names some Android pickers report. */
+const ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+};
+
 /**
  * A file's type: what the picker reported, unless that's missing or the
  * generic `application/octet-stream` Android often gives, in which case
@@ -30,19 +37,24 @@ export function contentTypeOf(
   fileName: string,
   reported?: string | null,
 ): string | undefined {
-  if (reported && reported !== GENERIC) return reported.split(";")[0]?.trim();
+  if (reported && reported !== GENERIC) {
+    const type = reported.split(";")[0]!.trim().toLowerCase();
+    return ALIASES[type] ?? type;
+  }
   const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
   return BY_EXTENSION[extension];
 }
 
+/** Images sent as they are: re-encoding would lose a GIF's frames. */
+const KEPT_IMAGE_TYPES = ["image/gif", "image/svg+xml"];
+
 /**
- * Photo types phones produce that must be re-encoded before upload: HEIC
- * isn't accepted, and every photo carries EXIF, location included.
+ * Whether a file of `type` must be re-encoded before upload: every photo
+ * carries EXIF, location included, and HEIC isn't accepted. Any image but
+ * the few kept as they are, so an unusual type can't skip it.
  */
-export const REENCODED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/heic",
-  "image/heif",
-];
+export function mustReencode(type: string | undefined): boolean {
+  return Boolean(
+    type?.startsWith("image/") && !KEPT_IMAGE_TYPES.includes(type),
+  );
+}

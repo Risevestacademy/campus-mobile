@@ -122,6 +122,29 @@ describe("useUpload", () => {
     );
   });
 
+  it("re-encodes a photo the picker calls image/jpg, so its location goes", async () => {
+    const { result } = await renderUpload("feedback_attachment");
+
+    await act(() =>
+      result.current.upload({
+        uri: "file:///photos/IMG_0003.jpg",
+        fileName: "IMG_0003.jpg",
+        mimeType: "image/jpg",
+      }),
+    );
+
+    expect(prepareImage).toHaveBeenCalledWith(
+      "file:///photos/IMG_0003.jpg",
+      "attachment",
+    );
+    expect(upload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uri: "file:///cache/prepared.jpg",
+        contentType: "image/jpeg",
+      }),
+    );
+  });
+
   it("sends a document as it is, typed from its extension", async () => {
     const { result } = await renderUpload("notice_attachment");
 

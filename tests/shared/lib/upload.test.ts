@@ -1,4 +1,4 @@
-import { contentTypeOf } from "@shared/lib/mime";
+import { contentTypeOf, mustReencode } from "@shared/lib/mime";
 import {
   centreSquare,
   fitLongEdge,
@@ -63,6 +63,28 @@ describe("contentTypeOf", () => {
   it("is undefined when nothing says what it is", () => {
     expect(contentTypeOf("archive.xyz")).toBeUndefined();
   });
+
+  it("names the types some Android pickers misreport properly", () => {
+    expect(contentTypeOf("photo", "image/jpg")).toBe("image/jpeg");
+    expect(contentTypeOf("photo", "IMAGE/PJPEG")).toBe("image/jpeg");
+    expect(contentTypeOf("photo", "image/x-png")).toBe("image/png");
+  });
+});
+
+describe("mustReencode", () => {
+  it.each(["image/jpeg", "image/png", "image/heic", "image/avif", "image/bmp"])(
+    "re-encodes %s, so its EXIF is left behind",
+    (type) => {
+      expect(mustReencode(type)).toBe(true);
+    },
+  );
+
+  it.each(["image/gif", "image/svg+xml", "application/pdf", undefined])(
+    "sends %s as it is",
+    (type) => {
+      expect(mustReencode(type)).toBe(false);
+    },
+  );
 });
 
 describe("centreSquare", () => {
