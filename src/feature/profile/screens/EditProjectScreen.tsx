@@ -1,3 +1,4 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import {
   Button,
   Card,
@@ -8,18 +9,20 @@ import {
   TextField,
 } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
+import { capitalize } from "@shared/helpers";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Trash2, X } from "lucide-react-native";
+import { Plus, Trash2, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { withUniwind } from "uniwind";
 
-import { HeaderWithBack, LinkToIcon } from "../components";
-import { linkTypeOf, useProject, useProjectsStore } from "../store";
+import { AddLinkSheet, HeaderWithBack, LinkToIcon } from "../components";
+import { useProject, useProjectsStore } from "../store";
 import type { Project, ProjectLink } from "../types";
 
 const StyledX = withUniwind(X);
 const StyledTrash = withUniwind(Trash2);
+const StyledPlus = withUniwind(Plus);
 
 type Draft = Omit<Project, "id">;
 
@@ -30,14 +33,6 @@ const EMPTY: Draft = {
   links: [],
   isPinned: false,
 };
-
-/** A typed address, with https:// added when it has no scheme. */
-function toLink(text: string): ProjectLink | null {
-  const trimmed = text.trim();
-  if (!trimmed || /\s/.test(trimmed)) return null;
-  const link = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return { link, type: linkTypeOf(link) };
-}
 
 /** Adds a project (`id` is "new") or edits one of yours. */
 export function EditProjectScreen() {
@@ -50,20 +45,18 @@ export function EditProjectScreen() {
 
   const initial: Draft = project ?? EMPTY;
   const [draft, setDraft] = React.useState<Draft>(initial);
-  const [newLink, setNewLink] = React.useState("");
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  const linkSheet = React.useRef<BottomSheetModal>(null);
 
   const set = <K extends keyof Draft>(field: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [field]: value }));
 
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(initial);
   const canSave = hasChanges && draft.title.trim().length > 0;
-  const pendingLink = toLink(newLink);
 
-  const addLink = () => {
-    if (!pendingLink) return;
-    set("links", [...draft.links, pendingLink]);
-    setNewLink("");
+  const addLink = (link: ProjectLink) => {
+    setDraft((current) => ({ ...current, links: [...current.links, link] }));
+    linkSheet.current?.dismiss();
   };
 
   const removeLink = (index: number) =>
@@ -150,59 +143,48 @@ export function EditProjectScreen() {
         <View className="gap-2">
           <Text variant="label">Links</Text>
           {draft.links.map((link, index) => (
-            <Card key={`${link.link}-${index}`} className="py-3">
+            <Card
+              key={`${link.link}-${index}`}
+              className="border border-border-default py-3"
+            >
               <Row>
                 <LinkToIcon
                   linkType={link.type}
                   size={16}
-                  colorClassName="accent-text-muted"
+                  colorClassName="accent-text-primary"
                 />
-                <Text variant="body-sm" numberOfLines={1} className="flex-1">
-                  {link.link}
-                </Text>
+                <View className="flex-1 gap-0.5">
+                  <Text variant="label">{capitalize(link.type)}</Text>
+                  <Text variant="caption" color="secondary" numberOfLines={1}>
+                    {link.link}
+                  </Text>
+                </View>
                 <Pressable
                   onPress={() => removeLink(index)}
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${link.link}`}
                 >
-                  <StyledX size={16} colorClassName="accent-text-muted" />
+                  <StyledX size={14} colorClassName="accent-text-muted" />
                 </Pressable>
               </Row>
             </Card>
           ))}
-          <TextField
-            placeholder="Paste a link"
-            value={newLink}
-            onChangeText={setNewLink}
-            onSubmitEditing={addLink}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            returnKeyType="done"
-            accessibilityLabel="New link"
-            suffix={
-              <Pressable
-                onPress={addLink}
-                disabled={!pendingLink}
-                accessibilityRole="button"
-                accessibilityLabel="Add link"
-                accessibilityState={{ disabled: !pendingLink }}
-                hitSlop={8}
-              >
-                <Text
-                  variant="label"
-                  color="link"
-                  className={pendingLink ? undefined : "opacity-50"}
-                >
-                  Add
-                </Text>
-              </Pressable>
-            }
-          />
+          <Pressable
+            onPress={() => linkSheet.current?.present()}
+            accessibilityRole="button"
+            accessibilityLabel="Add a link"
+          >
+            <Row>
+              <StyledPlus size={16} colorClassName="accent-text-muted" />
+              <Text variant="label" className="flex-1" color="link">
+                Add a link · repo, demo, design or docs
+              </Text>
+            </Row>
+          </Pressable>
         </View>
 
-        <Card>
+        <Card className="border border-border-default">
           <Row>
             <View className="flex-1 gap-0.5">
               <Text variant="label">Pinned to my desk</Text>
@@ -212,7 +194,7 @@ export function EditProjectScreen() {
             </View>
             <Switch
               value={draft.isPinned}
-              onChange={(value) => set("isPinned", value)}
+              onChange={(value: boolean) => set("isPinned", value)}
               accessibilityLabel="Pinned to my desk"
               testID="pinned-switch"
             />
@@ -235,6 +217,7 @@ export function EditProjectScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+      <AddLinkSheet ref={linkSheet} onAdd={addLink} />
       <Dialog
         visible={confirmingDelete}
         title="Delete this project?"

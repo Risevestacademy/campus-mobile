@@ -1,5 +1,9 @@
 import { EditProjectScreen, ProjectsScreen } from "@features/profile";
-import { linkTypeOf, useProjectsStore } from "@features/profile/store";
+import {
+  linkTypeOf,
+  toProjectLink,
+  useProjectsStore,
+} from "@features/profile/store";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
@@ -55,6 +59,19 @@ describe("projects", () => {
       ["https://gc.example.com", "demo"],
     ])("calls %s a %s link", (link, type) => {
       expect(linkTypeOf(link)).toBe(type);
+    });
+
+    it("adds https:// to a link without a scheme, and refuses non-addresses", () => {
+      expect(toProjectLink(" github.com/ada/gc ", "repo")).toEqual({
+        link: "https://github.com/ada/gc",
+        type: "repo",
+      });
+      expect(toProjectLink("http://site.dev", "demo")?.link).toBe(
+        "http://site.dev",
+      );
+      expect(toProjectLink("", "demo")).toBeNull();
+      expect(toProjectLink("not a link", "demo")).toBeNull();
+      expect(toProjectLink("localhost", "demo")).toBeNull();
     });
   });
 
@@ -122,17 +139,29 @@ describe("projects", () => {
         screen.getByPlaceholderText("Campus onboarding redesign"),
         "Pixel editor",
       );
+      // The sheet: where it points, then what it is.
+      await fireEvent.press(screen.getByLabelText("Add a link"));
       await fireEvent.changeText(
-        screen.getByLabelText("New link"),
+        screen.getByPlaceholderText("github.com/you/project"),
         "github.com/ada/pixels",
       );
-      await fireEvent.press(screen.getByLabelText("Add link"));
+      // A guess from the address until you choose.
+      expect(screen.getByLabelText("Repo")).toBeSelected();
+      await fireEvent.press(screen.getByLabelText("Demo"));
+      expect(screen.getByLabelText("Demo")).toBeSelected();
+      await fireEvent.press(screen.getByText("Add link"));
+
+      // The card says what the link is. The mocked sheet stays rendered, so
+      // its Demo chip is the other one.
+      expect(screen.getAllByText("Demo")).toHaveLength(2);
+      expect(screen.getByText("https://github.com/ada/pixels")).toBeTruthy();
+
       await fireEvent(screen.getByTestId("pinned-switch"), "press");
       await fireEvent.press(screen.getByLabelText("Save project"));
 
       const added = projects().find((p) => p.title === "Pixel editor")!;
       expect(added.links).toEqual([
-        { link: "https://github.com/ada/pixels", type: "repo" },
+        { link: "https://github.com/ada/pixels", type: "demo" },
       ]);
       expect(added.isPinned).toBe(true);
       expect(projects().filter((p) => p.isPinned)).toHaveLength(1);

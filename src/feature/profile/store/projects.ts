@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { combine } from "zustand/middleware";
 
-import type { Project, ProjectLinkType } from "../types";
+import type { Project, ProjectLink, ProjectLinkType } from "../types";
 
 /** Sample projects until the API has somewhere to keep them. */
 const SAMPLE: Project[] = [
@@ -39,6 +39,20 @@ export function linkTypeOf(link: string): ProjectLinkType {
   if (/figma\.com|behance\.net|dribbble\.com/.test(url)) return "design";
   if (/docs\.google\.com|notion\.(so|site)|\/docs?\b/.test(url)) return "docs";
   return "demo";
+}
+
+/**
+ * A typed address as a project link of `type`, with https:// added when it
+ * has no scheme. Null when it's empty or can't be an address.
+ */
+export function toProjectLink(
+  text: string,
+  type: ProjectLinkType,
+): ProjectLink | null {
+  const trimmed = text.trim();
+  if (!trimmed || /\s/.test(trimmed) || !trimmed.includes(".")) return null;
+  const link = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return { link, type };
 }
 
 export const useProjectsStore = create(
