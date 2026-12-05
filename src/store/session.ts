@@ -6,6 +6,7 @@ import {
   setHasInvite,
 } from "@core/auth/tokenStorage";
 import { queryClient } from "@shared/lib/react-query";
+import { useCohortStore } from "@store/cohort";
 import { create } from "zustand";
 
 export type SessionStatus = "loading" | "authenticated" | "unauthenticated";
@@ -88,6 +89,8 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     } catch (error) {
       console.error("Failed to clear auth tokens:", error);
     }
+
+    await useCohortStore.getState().clear();
 
     set({
       status: "unauthenticated",

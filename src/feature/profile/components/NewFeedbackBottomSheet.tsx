@@ -14,7 +14,7 @@ import {
   TextField,
   toast,
 } from "@shared/components/atoms";
-import { useMe } from "@shared/hooks/useMe";
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import { cn } from "@shared/utils/style";
 import { useMySpace, useWorldStore } from "@store/world";
 import { usePathname } from "expo-router";
@@ -340,7 +340,7 @@ export const NewFeedbackBottomSheet = React.forwardRef<BottomSheetModal>(
     const session = React.useRef(0);
 
     const { send: sendFeedback } = useSendFeedback();
-    const { data: me } = useMe();
+    const { cohortId } = useActiveCohort();
     const path = usePathname();
 
     const send = async ({ includeContext, ...feedback }: FeedbackDraft) => {
@@ -349,7 +349,7 @@ export const NewFeedbackBottomSheet = React.forwardRef<BottomSheetModal>(
       try {
         const receipt = await sendFeedback({
           ...feedback,
-          cohortId: me?.membership?.cohortId ?? undefined,
+          cohortId: cohortId ?? undefined,
           context: includeContext ? { path } : undefined,
         });
         if (startedIn !== session.current) return;

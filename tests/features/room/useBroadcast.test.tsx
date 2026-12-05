@@ -23,6 +23,12 @@ jest.mock("@shared/hooks/useWs", () => ({
   }),
 }));
 
+const mockCohort = { id: "cohort-1" as string | null };
+
+jest.mock("@shared/hooks/useActiveCohort", () => ({
+  useActiveCohort: () => ({ cohortId: mockCohort.id }),
+}));
+
 const emit = (message: unknown) =>
   act(() => mockListeners.forEach((listener) => listener(message)));
 
@@ -44,10 +50,35 @@ const broadcast = (expSeconds = 2_000_000_000, canSpeak = false) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockListeners.clear();
+  mockCohort.id = "cohort-1";
   mockWs.status = "open";
 });
 
 describe("useBroadcastCall", () => {
+  it("leaves the broadcast room at once when another cohort is chosen", async () => {
+    const { result, rerender } = await renderHook(() => useBroadcastCall());
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    await emit({ type: "broadcast", call: broadcast() });
+    expect(result.current?.room).toBe("cohort-1-broadcast");
+
+    mockCohort.id = "cohort-2";
+    await rerender({});
+
+    expect(result.current).toBeNull();
+  });
+
+  it("does not keep the last cohort's room when the new socket welcomes you", async () => {
+    const { result, rerender } = await renderHook(() => useBroadcastCall());
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    await emit({ type: "broadcast", call: broadcast() });
+
+    mockCohort.id = "cohort-2";
+    await rerender({});
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+
+    expect(result.current).toBeNull();
+  });
+
   it("takes the broadcast room world sends on arrival", async () => {
     const { result } = await renderHook(() => useBroadcastCall());
 

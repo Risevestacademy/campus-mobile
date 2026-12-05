@@ -2,6 +2,7 @@ import { useAvailability } from "@core/realtime";
 import { ActivityToggle, Skeleton } from "@shared/components";
 import { Avatar, Row, Text } from "@shared/components/atoms";
 import { capitalize, getInitials } from "@shared/helpers";
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import { useMe } from "@shared/hooks/useMe";
 import { useRouter } from "expo-router";
 import { ChevronLeft, Pencil } from "lucide-react-native";
@@ -17,13 +18,14 @@ const StyledChevronLeft = withUniwind(ChevronLeft);
 export function DefaultHeader() {
   const { data: userData, isLoading: isUserLoading } = useMe();
   const { data: profileData, isLoading: isProfileLoading } = useProfile();
+  const { cohortId } = useActiveCohort();
   const { status, until, setStatus } = useAvailability();
   const router = useRouter();
   const isMembershipLoading = isUserLoading || isProfileLoading;
 
   const profile = userData?.user;
   const activeMembership = profileData?.memberships.find(
-    (e) => e.cohort.id === userData?.membership?.cohortId,
+    (e) => e.cohort.id === cohortId,
   );
   // Parts are missing until memberships load, and track is null for staff.
   const membershipLine = [

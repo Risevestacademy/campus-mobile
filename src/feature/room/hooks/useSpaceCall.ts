@@ -1,3 +1,4 @@
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import { useWs } from "@shared/hooks/useWs";
 import type { Call } from "@shared/lib/generated/world-protocol";
 import React from "react";
@@ -67,6 +68,7 @@ type State = {
   resuming: boolean;
   nearbyUserIds: string[];
   heard: boolean;
+  cohortId: string | null;
 };
 
 /** Nothing to join until world admits this socket and sends a call. */
@@ -77,6 +79,7 @@ const NO_CALL: State = {
   resuming: false,
   nearbyUserIds: [],
   heard: false,
+  cohortId: null,
 };
 
 /**
@@ -93,6 +96,11 @@ export function useSpaceCall(): SpaceCall {
   const [state, setState] = React.useState<State>(NO_CALL);
   const selfId = React.useRef<string | null>(null);
   const { subscribe, status, rejoin } = useWs();
+  const { cohortId } = useActiveCohort();
+  const shown = React.useRef(cohortId);
+  React.useEffect(() => {
+    shown.current = cohortId;
+  }, [cohortId]);
 
   React.useEffect(
     () =>
@@ -102,9 +110,9 @@ export function useSpaceCall(): SpaceCall {
             const resumes = resumesCalls(message, selfId.current);
             selfId.current = message.userId;
             setState((s) =>
-              resumes && s.call
+              resumes && s.call && s.cohortId === shown.current
                 ? { ...s, owed: 1, resuming: true, nearbyUserIds: [] }
-                : NO_CALL,
+                : { ...NO_CALL, cohortId: shown.current },
             );
             return;
           }
@@ -151,13 +159,13 @@ export function useSpaceCall(): SpaceCall {
   // Signed out, refused or replaced: the socket is gone and so is the call.
   const live = isSocketLive(status);
   if (!live && state !== NO_CALL) setState(NO_CALL);
-  const call = live ? state.call : null;
+  const call = live && state.cohortId === cohortId ? state.call : null;
 
   return {
     call,
     inSync: call !== null && (state.resuming || state.owed === 0),
     joinBy: call ? state.joinBy : null,
-    nearbyUserIds: state.nearbyUserIds,
+    nearbyUserIds: call ? state.nearbyUserIds : [],
     heard: call !== null && state.heard,
     refresh: rejoin,
   };

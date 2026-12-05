@@ -16,6 +16,10 @@ jest.mock("expo-router", () => ({
 
 const mockSend = jest.fn(() => true);
 
+jest.mock("@shared/hooks/useActiveCohort", () => ({
+  useActiveCohort: () => ({ cohortId: "cohort-1" }),
+}));
+
 jest.mock("@shared/hooks/useWs", () => ({
   useWs: () => ({
     status: "idle",

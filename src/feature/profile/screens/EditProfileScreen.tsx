@@ -10,7 +10,7 @@ import {
 } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { capitalize, getInitials } from "@shared/helpers";
-import { useMe } from "@shared/hooks/useMe";
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import { Lock } from "lucide-react-native";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -31,9 +31,9 @@ export function EditProfileScreen() {
   const getChanges = useProfileUpdateStore((state) => state.getChanges);
   const reset = useProfileUpdateStore((state) => state.reset);
   const hasChanges = useHasProfileChanges();
-  const { data: me } = useMe();
+  const { cohortId } = useActiveCohort();
   const activeMembership = data?.memberships.find(
-    (e) => e.cohort.id === me?.membership?.cohortId,
+    (e) => e.cohort.id === cohortId,
   );
 
   React.useEffect(() => {

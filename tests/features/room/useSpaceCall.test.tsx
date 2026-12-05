@@ -19,6 +19,12 @@ jest.mock("@shared/hooks/useWs", () => ({
   }),
 }));
 
+const mockCohort = { id: "cohort-1" as string | null };
+
+jest.mock("@shared/hooks/useActiveCohort", () => ({
+  useActiveCohort: () => ({ cohortId: mockCohort.id }),
+}));
+
 const emit = (message: unknown) =>
   act(() => mockListeners.forEach((listener) => listener(message)));
 
@@ -50,12 +56,38 @@ async function arrive() {
 describe("useSpaceCall", () => {
   beforeEach(() => {
     mockListeners.clear();
+    mockCohort.id = "cohort-1";
     mockWs.status = "open";
     jest.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("drops the call at once when another cohort is chosen", async () => {
+    const { result, rerender } = await arrive();
+    expect(result.current.call?.room).toBe("library");
+
+    mockCohort.id = "cohort-2";
+    await rerender({});
+
+    expect(result.current.call).toBeNull();
+    expect(result.current.inSync).toBe(false);
+    expect(result.current.nearbyUserIds).toEqual([]);
+  });
+
+  it("does not carry the last cohort's call onto the new cohort's socket", async () => {
+    const { result, rerender } = await arrive();
+    mockCohort.id = "cohort-2";
+    await rerender({});
+
+    await emit({ type: "welcome", userId: "me", mode: "avatar" });
+    expect(result.current.call).toBeNull();
+
+    await emit({ type: "call", call: call("studio") });
+    expect(result.current.call?.room).toBe("studio");
+    expect(result.current.inSync).toBe(true);
   });
 
   it("is in sync with the call world sends on arrival", async () => {

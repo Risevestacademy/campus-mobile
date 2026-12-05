@@ -1,5 +1,6 @@
 export * from "./AroundYou";
 export * from "./CampusHeader";
+export * from "./CohortSwitcher";
 export * from "./LiveMeeting";
 export * from "./MyDeskShortcut";
 export * from "./SearchBar";

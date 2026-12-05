@@ -21,6 +21,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
+import { CohortSwitcher } from "./CohortSwitcher";
+
 type CampusSummaryProps = {
   /** Undefined while there's no current count to show. */
   noOfParticipants?: number;
@@ -333,6 +335,7 @@ export function CampusHeaderHero({
     <View onLayout={onLayout} className="bg-bg-band px-6 pt-7 pb-4">
       {/* Pulling down past the top shows band colour, not the page behind. */}
       <View className="absolute inset-x-0 -top-100 h-100 bg-bg-band" />
+      <CohortSwitcher />
       {/* Measured: its top is where the travelling copy starts. */}
       <Animated.View
         onLayout={onSummaryLayout}

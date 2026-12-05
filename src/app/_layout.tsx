@@ -15,6 +15,7 @@ import { MeetingJoinProvider } from "@shared/hooks/ui/useMeetingJoin";
 import { queryClient } from "@shared/lib/react-query";
 import { applySafeAreaInsets } from "@shared/lib/safeAreaInsets";
 import { useAppearanceStore } from "@store/appearance";
+import { useCohortStore } from "@store/cohort";
 import { useSessionStore } from "@store/session";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
@@ -44,6 +45,7 @@ export default function RootLayout() {
   React.useEffect(() => {
     void hydrate();
     void useAppearanceStore.getState().hydrate();
+    void useCohortStore.getState().hydrate();
   }, [hydrate]);
 
   const isReady = status !== "loading";

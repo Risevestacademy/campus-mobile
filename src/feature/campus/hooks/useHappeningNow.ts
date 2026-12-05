@@ -1,5 +1,5 @@
 import { CalendarService, type GoogleCalendarEvent } from "@services/calendar";
-import { useMe } from "@shared/hooks/useMe";
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { AppState } from "react-native";
@@ -82,8 +82,7 @@ function useMinuteClock() {
  * there updates this too.
  */
 export function useHappeningNow(): LiveMeetingItem[] {
-  const { data: me } = useMe();
-  const cohortId = me?.membership?.cohortId;
+  const { cohortId } = useActiveCohort();
   const now = useMinuteClock();
   // A new day asks for that day's events.
   const day = localDay(now);
@@ -100,7 +99,7 @@ export function useHappeningNow(): LiveMeetingItem[] {
         ? data.events
             .filter((event) => isOnNow(event, now))
             .map((event) => {
-              const join = joinTarget(event, cohortId);
+              const join = joinTarget(event, cohortId ?? undefined);
               return {
                 id: event.id,
                 title: event.title ?? "(No title)",

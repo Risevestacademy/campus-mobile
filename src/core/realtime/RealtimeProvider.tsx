@@ -1,15 +1,16 @@
 import { getFreshAccessToken, refreshSession } from "@core/api";
 import config from "@core/config";
 import { WebSocketProvider } from "@shared/components/providers/ws";
-import { useMe } from "@shared/hooks/useMe";
-import { useSessionStore } from "@store/session";
+import { useActiveCohort } from "@shared/hooks/useActiveCohort";
 import type { ReactNode } from "react";
 
 import { useClaimEmptyAvatar } from "./useClaimEmptyAvatar";
+import { useResetOnCohortSwitch } from "./useResetOnCohortSwitch";
 import { useStaffNotices } from "./useStaffNotices";
 import { useWorldSync } from "./useWorldSync";
 
 function WorldSync() {
+  useResetOnCohortSwitch();
   useWorldSync();
   useClaimEmptyAvatar();
   useStaffNotices();
@@ -18,9 +19,7 @@ function WorldSync() {
 
 /** Connects to world once signed in with a cohort, and keeps the world store fed. */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const status = useSessionStore((state) => state.status);
-  const { data: me } = useMe({ enabled: status === "authenticated" });
-  const cohortId = me?.membership?.cohortId ?? null;
+  const { cohortId } = useActiveCohort();
 
   return (
     <WebSocketProvider
