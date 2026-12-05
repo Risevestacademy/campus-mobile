@@ -20,6 +20,7 @@ function SignInScreen() {
   const router = useRouter();
   const status = useSessionStore((state) => state.status);
   const hasInvite = useSessionStore((state) => state.hasInvite);
+  const onboarding = useSessionStore((state) => state.onboarding);
 
   const { theme } = useUniwind();
 
@@ -66,7 +67,7 @@ function SignInScreen() {
     }
   };
 
-  if (status === "authenticated" && !hasInvite) {
+  if (status === "authenticated" && !hasInvite && !onboarding) {
     return <Redirect href="/(app)/(tabs)/(campus)" />;
   }
 

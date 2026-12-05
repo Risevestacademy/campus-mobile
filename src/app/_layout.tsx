@@ -39,6 +39,7 @@ export default function RootLayout() {
   const contentStyle = useResolveClassNames("bg-bg-band");
   const status = useSessionStore((state) => state.status);
   const hasInvite = useSessionStore((state) => state.hasInvite);
+  const onboarding = useSessionStore((state) => state.onboarding);
   const hydrate = useSessionStore((state) => state.hydrate);
 
   React.useEffect(() => {
@@ -48,8 +49,12 @@ export default function RootLayout() {
 
   const isReady = status !== "loading";
   const canAccessAuth =
-    status === "loading" || status === "unauthenticated" || hasInvite;
-  const canAccessApp = isReady && status === "authenticated" && !hasInvite;
+    status === "loading" ||
+    status === "unauthenticated" ||
+    hasInvite ||
+    onboarding;
+  const canAccessApp =
+    isReady && status === "authenticated" && !hasInvite && !onboarding;
 
   return (
     <QueryClientProvider client={queryClient}>

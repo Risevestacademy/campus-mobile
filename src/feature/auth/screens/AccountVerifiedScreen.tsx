@@ -1,6 +1,7 @@
 import { Button, StatusDot, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { VerifiedCheck } from "@shared/icons";
+import { useSessionStore } from "@store/session";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
@@ -41,7 +42,10 @@ export default function AccountVerifiedScreen() {
       <View className="gap-4 py-2">
         <Button
           label="Go to Campus"
-          onPress={() => router.push("/(app)/(tabs)/(campus)")}
+          onPress={async () => {
+            await useSessionStore.getState().finishOnboarding();
+            router.replace("/(app)/(tabs)/(campus)");
+          }}
         />
         <Button
           label="View your profile"

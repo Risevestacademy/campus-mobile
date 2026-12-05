@@ -18,13 +18,12 @@ export default function CreatePasswordScreen() {
 
   const acceptInvite = async () => {
     try {
-      // console.log(inviteData);
       await decideOnInvite({
         decision: "accept",
         token: inviteData?.id!,
       });
-      await useSessionStore.getState().clearHasInvite();
-      router.replace("/SetupProfile");
+      await useSessionStore.getState().startOnboarding();
+      router.replace("/(auth)/AccountVerified");
     } catch (error) {
       if (isApiError(error)) {
         const e = error as ApiError;

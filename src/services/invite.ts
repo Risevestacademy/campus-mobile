@@ -1,6 +1,7 @@
 import { client } from "@core/api";
 import { unwrap } from "@core/api/error";
 import { components, paths } from "@core/api/generated/schema";
+import { saveAuthTokens } from "@core/auth/tokenStorage";
 
 type PreviewInviteResponse =
   paths["/v1/invites/preview"]["post"]["responses"]["200"]["content"]["application/json"];
@@ -29,11 +30,22 @@ export class InviteService {
     token: string;
     decision: InviteDecision;
   }): Promise<DecideOnInviteResponse> {
-    return unwrap<DecideOnInviteResponse>(
+    const data = await unwrap<DecideOnInviteResponse>(
       client.POST("/v1/invites/decision", {
         body: { decision, inviteId: token },
       }),
     );
+
+    if (data?.session?.accessToken) {
+      await saveAuthTokens({
+        accessToken: data.session.accessToken,
+        refreshToken: data.session.refreshToken,
+        accessExpiresAt: data.session.expiresAt,
+        refreshExpiresAt: data.session.refreshExpiresAt,
+      });
+    }
+
+    return data;
   }
 
   static async validateInvite(): Promise<ValidateInviteResponse> {

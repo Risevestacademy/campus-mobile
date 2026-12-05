@@ -1,5 +1,6 @@
 import { ApiError } from "@core/api/error";
 import CreatePasswordScreen from "@features/auth/screens/CreatePasswordScreen";
+import { useSessionStore } from "@store/session";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,
@@ -79,7 +80,9 @@ describe("CreatePasswordScreen", () => {
         decision: "accept",
         token: "invite-123",
       });
-      expect(mockReplace).toHaveBeenCalledWith("/SetupProfile");
+      expect(mockReplace).toHaveBeenCalledWith("/(auth)/AccountVerified");
+      expect(useSessionStore.getState().onboarding).toBe(true);
+      expect(useSessionStore.getState().hasInvite).toBe(false);
     });
   });
 

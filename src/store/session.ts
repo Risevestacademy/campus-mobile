@@ -2,8 +2,10 @@ import {
   clearAuthTokens,
   getAuthTokens,
   getHasInvite,
+  getOnboarding,
   isRefreshTokenExpired,
   setHasInvite,
+  setOnboarding,
 } from "@core/auth/tokenStorage";
 import { queryClient } from "@shared/lib/react-query";
 import { create } from "zustand";
@@ -13,16 +15,20 @@ export type SessionStatus = "loading" | "authenticated" | "unauthenticated";
 type SessionStore = {
   status: SessionStatus;
   hasInvite: boolean;
+  onboarding: boolean;
 
   hydrate: () => Promise<void>;
   setAuthenticated: (hasInvite?: boolean) => Promise<void>;
   clearHasInvite: () => Promise<void>;
+  startOnboarding: () => Promise<void>;
+  finishOnboarding: () => Promise<void>;
   clearSession: (reason?: string) => Promise<void>;
 };
 
 export const useSessionStore = create<SessionStore>((set, get) => ({
   status: "loading",
   hasInvite: false,
+  onboarding: false,
   hydrate: async () => {
     try {
       const tokens = await getAuthTokens();
@@ -38,10 +44,12 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       }
 
       const hasInvite = await getHasInvite();
+      const onboarding = await getOnboarding();
 
       set({
         status: "authenticated",
         hasInvite,
+        onboarding,
       });
     } catch (error) {
       console.error("Failed to hydrate session:", error);
@@ -75,6 +83,31 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     });
   },
 
+  startOnboarding: async () => {
+    try {
+      await Promise.all([setOnboarding(true), setHasInvite(false)]);
+    } catch (error) {
+      console.error("Failed to persist onboarding state:", error);
+    }
+
+    set({
+      hasInvite: false,
+      onboarding: true,
+    });
+  },
+
+  finishOnboarding: async () => {
+    try {
+      await setOnboarding(false);
+    } catch (error) {
+      console.error("Failed to clear onboarding state:", error);
+    }
+
+    set({
+      onboarding: false,
+    });
+  },
+
   clearSession: async (_reason?: string) => {
     try {
       await queryClient.cancelQueries();
@@ -92,6 +125,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     set({
       status: "unauthenticated",
       hasInvite: false,
+      onboarding: false,
     });
   },
 }));
