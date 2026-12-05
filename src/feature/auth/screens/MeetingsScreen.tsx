@@ -1,5 +1,6 @@
 import { Avatar, Button, Divider, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
+import { useSessionStore } from "@store/session";
 import { useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
 
@@ -75,7 +76,10 @@ export default function MeetingsScreen() {
       <View className="py-2">
         <Button
           label="Enter App"
-          onPress={() => router.replace("/(app)/(tabs)/(campus)")}
+          onPress={async () => {
+            await useSessionStore.getState().finishOnboarding();
+            router.replace("/(app)/(tabs)/(campus)");
+          }}
         />
       </View>
     </SafeArea>

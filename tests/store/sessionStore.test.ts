@@ -1,4 +1,8 @@
-import { clearAuthTokens } from "@core/auth/tokenStorage";
+import {
+  clearAuthTokens,
+  setHasInvite,
+  setOnboarding,
+} from "@core/auth/tokenStorage";
 import { queryClient } from "@shared/lib/react-query";
 import { useSessionStore } from "@store/session";
 
@@ -8,6 +12,8 @@ jest.mock("@core/auth/tokenStorage", () => ({
   isRefreshTokenExpired: jest.fn().mockResolvedValue(false),
   getHasInvite: jest.fn().mockResolvedValue(false),
   setHasInvite: jest.fn().mockResolvedValue(undefined),
+  getOnboarding: jest.fn().mockResolvedValue(false),
+  setOnboarding: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe("useSessionStore - clearSession", () => {
@@ -112,5 +118,62 @@ describe("useSessionStore - hydrate", () => {
     await useSessionStore.getState().hydrate();
 
     expect(useSessionStore.getState().status).toBe("unauthenticated");
+  });
+});
+
+describe("useSessionStore - onboarding", () => {
+  const tokenStorage = jest.requireMock("@core/auth/tokenStorage");
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useSessionStore.setState({
+      status: "authenticated",
+      hasInvite: true,
+      onboarding: false,
+    });
+  });
+
+  it("starts onboarding when the invite is accepted and persists it", async () => {
+    await useSessionStore.getState().startOnboarding();
+
+    expect(useSessionStore.getState().hasInvite).toBe(false);
+    expect(useSessionStore.getState().onboarding).toBe(true);
+    expect(setOnboarding).toHaveBeenCalledWith(true);
+    expect(setHasInvite).toHaveBeenCalledWith(false);
+  });
+
+  it("finishes onboarding and persists it", async () => {
+    useSessionStore.setState({ onboarding: true });
+
+    await useSessionStore.getState().finishOnboarding();
+
+    expect(useSessionStore.getState().onboarding).toBe(false);
+    expect(setOnboarding).toHaveBeenCalledWith(false);
+  });
+
+  it("restores an unfinished onboarding on hydrate", async () => {
+    const future = new Date(Date.now() + 3600 * 1000).toISOString();
+    tokenStorage.getAuthTokens.mockResolvedValue({
+      accessToken: "a",
+      refreshToken: "r",
+      accessExpiresAt: future,
+      refreshExpiresAt: future,
+    });
+    tokenStorage.isRefreshTokenExpired.mockResolvedValue(false);
+    tokenStorage.getOnboarding.mockResolvedValueOnce(true);
+    useSessionStore.setState({ status: "loading", onboarding: false });
+
+    await useSessionStore.getState().hydrate();
+
+    expect(useSessionStore.getState().status).toBe("authenticated");
+    expect(useSessionStore.getState().onboarding).toBe(true);
+  });
+
+  it("drops onboarding when the session is cleared", async () => {
+    useSessionStore.setState({ onboarding: true });
+
+    await useSessionStore.getState().clearSession("logout");
+
+    expect(useSessionStore.getState().onboarding).toBe(false);
   });
 });
