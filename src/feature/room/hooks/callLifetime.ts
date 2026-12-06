@@ -2,8 +2,9 @@ import type { WelcomeMessage } from "@shared/lib/generated/world-protocol";
 import type { WebSocketState } from "@shared/lib/ws";
 
 /**
- * The socket is up or coming back. Otherwise (signed out, refused, replaced)
- * it's gone for good, and the calls it gave you with it.
+ * The socket is up or coming back. Otherwise it's gone, for good (signed
+ * out, refused, replaced) or until the app returns (away in the background
+ * with nothing holding it), and the calls it gave you go with it.
  */
 export function isSocketLive(status: WebSocketState["status"]) {
   return status === "open" || status === "connecting";

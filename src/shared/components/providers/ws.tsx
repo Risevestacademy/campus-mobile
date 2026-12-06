@@ -38,6 +38,14 @@ const CONNECTING: ConnectionState = {
   status: "connecting",
   closeReason: null,
 };
+const AWAY: ConnectionState = {
+  socket: null,
+  status: "away",
+  closeReason: null,
+};
+
+/** How long a socket held through the background has to answer on return. */
+export const RETURN_PROBE_MS = 5_000;
 
 function retryDelay(attempt: number): number {
   const delay = Math.min(
@@ -112,6 +120,11 @@ export function WebSocketProvider({
     // unless something holds the app running there, like a call you're in.
     let paused =
       AppState.currentState === "background" && !isHeldInBackground();
+    // Went to the background with a hold keeping the socket open.
+    let heldAway = false;
+    // Asks the open socket to prove it's alive; set per socket by connect.
+    let probeCurrent: () => void = () => {};
+    let probeTimer: ReturnType<typeof setTimeout> | undefined;
     // Bumped by each connect and by teardown, so a token read that resolves
     // after a newer attempt (or after teardown) is dropped.
     let dial = 0;
@@ -183,9 +196,12 @@ export function WebSocketProvider({
 
       let heartbeat: ReturnType<typeof setInterval> | undefined;
       let awaitingReply = false;
+      // Frames this socket has had from world.
+      let framesHeard = 0;
 
       const handleClosed = (code: number, reason: string) => {
         clearInterval(heartbeat);
+        clearTimeout(probeTimer);
         if (ws !== next) return;
         ws = null;
 
@@ -243,6 +259,22 @@ export function WebSocketProvider({
         }, seconds * 1000);
       };
 
+      // A socket kept through the background can be dead while still
+      // reading as open, and waiting for the heartbeat could take a whole
+      // interval. Ask now, and drop it if nothing comes back in time.
+      probeCurrent = () => {
+        if (ws !== next || next.readyState !== WebSocket.OPEN) return;
+        const heardBefore = framesHeard;
+        next.send(JSON.stringify({ type: "ping" }));
+        clearTimeout(probeTimer);
+        probeTimer = setTimeout(() => {
+          if (ws !== next || framesHeard > heardBefore) return;
+          next.onclose = null;
+          next.close();
+          handleClosed(ABNORMAL_CLOSURE, "");
+        }, RETURN_PROBE_MS);
+      };
+
       next.onopen = () => {
         attempt = 0;
         setConnection({ socket: next, status: "open", closeReason: null });
@@ -250,6 +282,7 @@ export function WebSocketProvider({
       // addEventListener, so consumers setting onmessage can't break it.
       next.addEventListener("message", (event) => {
         awaitingReply = false;
+        framesHeard += 1;
         const message = parseServerMessage(event.data);
         if (!message) return;
         for (const listener of listeners.current) {
@@ -282,6 +315,7 @@ export function WebSocketProvider({
     const teardown = () => {
       dial += 1;
       clearTimeout(retryTimer);
+      clearTimeout(probeTimer);
       retryTimer = undefined;
       if (!ws) return;
       const current = ws;
@@ -291,43 +325,45 @@ export function WebSocketProvider({
       current.close();
     };
 
+    // Away on purpose: `away` ends the calls too, so nothing keeps running
+    // for a socket that's gone.
     const pause = () => {
       paused = true;
+      heldAway = false;
       teardown();
-      if (!stopped) setConnection(CONNECTING);
+      if (!stopped) setConnection(AWAY);
     };
 
     const resume = () => {
       paused = false;
       attempt = 0;
-      if (!stopped) void connect();
+      if (stopped) return;
+      setConnection(CONNECTING);
+      void connect();
     };
 
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background") {
-        if (!isHeldInBackground()) pause();
+        if (isHeldInBackground()) heldAway = true;
+        else pause();
       } else if (state === "active") {
         if (paused) {
           resume();
-        } else if (ws && ws.readyState > WebSocket.OPEN && !stopped) {
+        } else if (heldAway) {
           // Held through the background, but the OS may still have cut it
-          // (closing or closed, without telling us).
-          teardown();
-          resume();
+          // without telling us: make sure it still answers.
+          heldAway = false;
+          probeCurrent();
         }
       }
     });
 
-    // A call ending while the app is away lets go of the socket too; one
-    // starting there (Android allows it) brings it back.
+    // The last hold letting go while the app is away (the call ended, or
+    // everyone else left it) closes the socket, as leaving the app would.
     const unsubscribeHolds = useBackgroundHoldStore.subscribe(
       ({ holds }, previous) => {
-        if (AppState.currentState !== "background") return;
-        if (holds.length === 0 && previous.holds.length > 0 && !paused) {
-          pause();
-        } else if (holds.length > 0 && paused) {
-          resume();
-        }
+        if (AppState.currentState !== "background" || paused) return;
+        if (holds.length === 0 && previous.holds.length > 0) pause();
       },
     );
 
@@ -341,7 +377,8 @@ export function WebSocketProvider({
       void connect();
     };
 
-    if (!paused) void connect();
+    if (paused) setConnection(AWAY);
+    else void connect();
 
     return () => {
       disposed = true;

@@ -1,6 +1,7 @@
 import {
   INITIAL_RETRY_DELAY_MS,
   MAX_RETRY_DELAY_MS,
+  RETURN_PROBE_MS,
   WebSocketProvider,
 } from "@shared/components/providers/ws";
 import { useWs } from "@shared/hooks/useWs";
@@ -531,24 +532,88 @@ describe("WebSocketProvider app state", () => {
 
       expect(socket.close).toHaveBeenCalledTimes(1);
       expect(currentSocket()).toBeNull();
+      expect(currentState().status).toBe("away");
     });
 
-    it("reconnects on return when the OS cut the socket anyway", async () => {
+    it("connects when mounted in the background", async () => {
+      appState.currentState = "background";
+
+      await renderProvider();
+
+      expect(MockWebSocket.instances).toHaveLength(1);
+      expect(currentState().status).toBe("connecting");
+    });
+
+    async function holdThroughBackgroundAndReturn() {
       await renderProvider();
       const socket = lastSocket();
       await act(() => socket.open());
       await act(() => socket.receive({ ...WELCOME, connectionId: "conn-x" }));
       await goToBackground();
-      // CLOSED, with no close event: a socket the OS killed while away.
-      socket.readyState = 3;
-
+      socket.send.mockClear();
       appState.currentState = "active";
       await setAppState("active");
-      await act(async () => {});
+      return socket;
+    }
+
+    it("asks the socket to answer on return", async () => {
+      const socket = await holdThroughBackgroundAndReturn();
+
+      expect(socket.send).toHaveBeenCalledWith(
+        JSON.stringify({ type: "ping" }),
+      );
+    });
+
+    it("reconnects on return when the socket doesn't answer in time", async () => {
+      // Reads as open, but the OS cut it while away.
+      const socket = await holdThroughBackgroundAndReturn();
+
+      await act(async () => {
+        jest.advanceTimersByTime(RETURN_PROBE_MS);
+      });
+      expect(socket.close).toHaveBeenCalledTimes(1);
+
+      // The first retry after a healthy socket comes within a second.
+      await act(async () => {
+        jest.advanceTimersByTime(INITIAL_RETRY_DELAY_MS);
+      });
 
       expect(lastSocket()).not.toBe(socket);
       expect(lastSocket().url).toContain("resume=conn-x");
     });
+
+    it("keeps the socket when it answers", async () => {
+      const socket = await holdThroughBackgroundAndReturn();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1_000);
+      });
+      await act(() => socket.receive({ type: "pong" }));
+      await act(async () => {
+        jest.advanceTimersByTime(RETURN_PROBE_MS);
+      });
+
+      expect(socket.close).not.toHaveBeenCalled();
+      expect(currentSocket()).toBe(socket);
+    });
+  });
+
+  it("says it's away in the background, so calls end with it", async () => {
+    await renderProvider();
+    await act(() => lastSocket().open());
+
+    await setAppState("background");
+
+    expect(currentState().status).toBe("away");
+  });
+
+  it("is away when mounted in the background", async () => {
+    appState.currentState = "background";
+
+    await renderProvider();
+
+    expect(MockWebSocket.instances).toHaveLength(0);
+    expect(currentState().status).toBe("away");
   });
 
   it("closes the socket when the app goes to the background", async () => {
