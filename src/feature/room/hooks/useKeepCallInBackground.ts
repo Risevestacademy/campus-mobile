@@ -1,4 +1,7 @@
-import { useRemoteParticipants } from "@livekit/react-native";
+import {
+  useLocalParticipant,
+  useRemoteParticipants,
+} from "@livekit/react-native";
 import { useBackgroundHold } from "@shared/hooks/useBackgroundHold";
 import { useMySpace } from "@store/world";
 
@@ -11,11 +14,16 @@ import { useMySpace } from "@store/world";
  */
 export function useKeepCallInBackground() {
   const others = useRemoteParticipants().length;
+  const { isMicrophoneEnabled } = useLocalParticipant();
   const space = useMySpace();
 
   useBackgroundHold(
     others > 0
-      ? { title: "In a call", text: space?.name ?? "On campus" }
+      ? {
+          title: "In a call",
+          text: space?.name ?? "On campus",
+          microphone: isMicrophoneEnabled,
+        }
       : null,
   );
 }

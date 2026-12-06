@@ -497,9 +497,11 @@ describe("WebSocketProvider app state", () => {
     let release: () => void;
 
     beforeEach(() => {
-      release = useBackgroundHoldStore
-        .getState()
-        .hold({ title: "In a call", text: "Library" });
+      release = useBackgroundHoldStore.getState().hold({
+        title: "In a call",
+        text: "Library",
+        microphone: true,
+      }).release;
     });
 
     afterEach(() => {
