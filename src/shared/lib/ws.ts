@@ -18,8 +18,12 @@ export type ServerMessageListener = (message: ServerMessage) => void;
  *   as a watcher; call `reconnect` only when the person asks to come back.
  * refused: world turned the socket away for good; see `closeReason`.
  */
+/**
+ * away: closed on purpose while the app is in the background, with nothing
+ * holding it open there. Calls end with it; coming back reconnects.
+ */
 export type WebSocketStatus =
-  "idle" | "connecting" | "open" | "replaced" | "refused";
+  "idle" | "connecting" | "open" | "away" | "replaced" | "refused";
 
 export type WebSocketState = {
   socket: WebSocket | null;
