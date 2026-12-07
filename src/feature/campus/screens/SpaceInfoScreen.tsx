@@ -29,16 +29,15 @@ type SpaceInfoScreenProps = {
 };
 
 function describe(space: Space) {
-  switch (space.status) {
-    case "live":
-      return `${space.meeting} is on now. Walk in to join.`;
-    case "locked":
-      return "Locked for a private session. Ask to join and anyone inside can let you in.";
-    case "occupied":
-      return "Open. Walk in and join the conversation.";
-    case "empty":
-      return "Nobody's here yet. Walk in and start something.";
+  if (space.locked) {
+    return space.live
+      ? `${space.meeting} is on now, behind a locked door. Ask to join and anyone inside can let you in.`
+      : "Locked for a private session. Ask to join and anyone inside can let you in.";
   }
+  if (space.live) return `${space.meeting} is on now. Walk in to join.`;
+  return space.participants > 0
+    ? "Open. Walk in and join the conversation."
+    : "Nobody's here yet. Walk in and start something.";
 }
 
 /**
@@ -109,7 +108,7 @@ function GoThere({ space }: { space: Space }) {
 
   return (
     <Button
-      label={space.status === "live" ? "Join" : "Go there"}
+      label={space.live ? "Join" : "Go there"}
       loading={walkingTo === space.key}
       onPress={() => {
         if (goToSpace(space.key, space.title)) {
@@ -158,7 +157,7 @@ export function SpaceInfoPlaceholder({ ready }: { ready: boolean }) {
 }
 
 export function SpaceInfoScreen({ space }: SpaceInfoScreenProps) {
-  const locked = space.status === "locked";
+  const locked = space.locked;
   const Icon = locked ? StyledLock : StyledUnlock;
 
   return (
@@ -173,7 +172,7 @@ export function SpaceInfoScreen({ space }: SpaceInfoScreenProps) {
             colorClassName="accent-text-on-dark"
             accessibilityLabel={locked ? "Locked" : "Open"}
           />
-          {space.status === "live" ? <LiveIndicator /> : null}
+          {space.live ? <LiveIndicator /> : null}
         </Row>
         <Text className="text-text-on-dark opacity-80">{describe(space)}</Text>
         {/* As wide as its content, not the band: a pill. */}

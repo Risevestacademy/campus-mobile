@@ -24,6 +24,7 @@ jest.mock("@shared/hooks/useWs", () => ({
   }),
 }));
 
+// The facts follow the status given, unless a test sets them itself.
 const space = (overrides: Partial<Space>): Space => ({
   key: "pod-1",
   title: "Study Pod 1",
@@ -32,6 +33,8 @@ const space = (overrides: Partial<Space>): Space => ({
   youAreHere: false,
   participants: 0,
   status: "empty",
+  live: overrides.status === "live",
+  locked: overrides.status === "locked",
   type: "private",
   ...overrides,
 });
@@ -54,6 +57,26 @@ describe("SpaceInfoScreen", () => {
       pathname: "/(app)/space/[id]/request-lobby",
       params: { id: "pod-1" },
     });
+  });
+
+  it("offers Ask to join for a locked room with a meeting on", async () => {
+    await render(
+      <SpaceInfoScreen
+        space={space({
+          status: "live",
+          live: true,
+          locked: true,
+          meeting: "Design crit",
+          participants: 2,
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Ask to join")).toBeTruthy();
+    expect(screen.queryByText("Join")).toBeNull();
+    expect(
+      screen.getByText(/Design crit is on now, behind a locked door/),
+    ).toBeTruthy();
   });
 
   it("offers to ask to join a locked space, walking to its door", async () => {

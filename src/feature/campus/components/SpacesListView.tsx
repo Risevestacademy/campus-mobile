@@ -93,7 +93,7 @@ function SpaceRow({
           <Text variant="label" numberOfLines={1} className="shrink">
             {space.title}
           </Text>
-          {space.status === "live" ? <LiveIndicator /> : null}
+          {space.live ? <LiveIndicator /> : null}
         </Row>
         <Text variant="caption" color="secondary">
           {space.subtitle}

@@ -5,9 +5,9 @@
 export type SpaceType = "private" | "common";
 
 /**
- * live: a meeting on your calendar is being held there now. locked: shut in
- * your cohort right now. occupied / empty: by people in it. The first that
- * applies wins.
+ * What a space's badge shows first: live, else locked, else occupied or
+ * empty. For display only: a space can be live and locked at once, so
+ * decisions and filters read `live`, `locked` and `participants`.
  */
 export type SpaceStatus = "live" | "locked" | "occupied" | "empty";
 
@@ -25,8 +25,13 @@ export type Space = {
   /** The meeting on there now, when it's live. */
   meeting?: string;
   participants: number;
+  /** A meeting on your calendar is being held there now. */
+  live: boolean;
+  /** Shut in your cohort right now: getting in means asking. */
+  locked: boolean;
   status: SpaceStatus;
   type: SpaceType;
 };
 
+/** A list filter; each matches its own fact, so one space can be in several. */
 export type SpaceFilter = "all" | SpaceStatus;

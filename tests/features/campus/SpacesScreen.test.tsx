@@ -101,6 +101,8 @@ describe("toCampusSpaces", () => {
       people: ["Ada", "Bo", "Cy"],
       youAreHere: false,
       participants: 3,
+      live: false,
+      locked: false,
       status: "occupied",
       type: "common",
     });
@@ -145,13 +147,21 @@ describe("toCampusSpaces", () => {
     });
   });
 
-  it("filters by status and searches names and who is there", () => {
-    const [library, pod1, pod2] = toCampusSpaces(world());
+  it.each([
+    ["Study Pod 2", "empty", true],
+    ["Library", "empty", false],
+    ["Library", "occupied", true],
+    ["Study Pod 1", "locked", true],
+    ["Library", "locked", false],
+  ] as const)("puts %s under %s: %s", (title, filter, expected) => {
+    const space = toCampusSpaces(world()).find((s) => s.title === title)!;
 
-    expect(matchesSpace(pod2!, "empty", "")).toBe(true);
-    expect(matchesSpace(library!, "empty", "")).toBe(false);
-    expect(matchesSpace(pod1!, "locked", "")).toBe(true);
-    // Somebody's name finds the space they're in.
+    expect(matchesSpace(space, filter, "")).toBe(expected);
+  });
+
+  it("finds a space by somebody in it", () => {
+    const [library, , pod2] = toCampusSpaces(world());
+
     expect(matchesSpace(library!, "all", "bo")).toBe(true);
     expect(matchesSpace(pod2!, "all", "bo")).toBe(false);
   });
@@ -192,7 +202,24 @@ describe("toCampusSpaces with your calendar", () => {
     ]);
 
     expect(matchesSpace(library!, "live", "calculus")).toBe(true);
-    expect(matchesSpace(library!, "occupied", "")).toBe(false);
+  });
+
+  it("keeps a live room with people in it under Has people too", () => {
+    const [library] = toCampusSpaces(world(), [
+      meetingIn("library", "Calculus II"),
+    ]);
+
+    expect(matchesSpace(library!, "occupied", "")).toBe(true);
+  });
+
+  it("keeps a locked room with a meeting on under Locked as well as Live", () => {
+    const pod1 = toCampusSpaces(world(), [
+      meetingIn("pod-1", "Design crit"),
+    ]).find((s) => s.key === "pod-1")!;
+
+    expect(pod1).toMatchObject({ live: true, locked: true, status: "live" });
+    expect(matchesSpace(pod1, "live", "")).toBe(true);
+    expect(matchesSpace(pod1, "locked", "")).toBe(true);
   });
 });
 

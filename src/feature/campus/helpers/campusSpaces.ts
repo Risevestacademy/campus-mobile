@@ -100,6 +100,8 @@ export function toCampusSpaces(
         youAreHere,
         ...(meeting ? { meeting } : {}),
         participants: names.length,
+        live: meeting !== undefined,
+        locked: isLocked,
         status,
         type: lockable.has(space.spaceKey) ? "private" : "common",
       };
@@ -118,5 +120,21 @@ export function matchesSpace(space: Space, filter: SpaceFilter, query: string) {
     space.title.toLowerCase().includes(q) ||
     (space.meeting?.toLowerCase().includes(q) ?? false) ||
     space.people.some((name) => name.toLowerCase().includes(q));
-  return matchesQuery && (filter === "all" || space.status === filter);
+  return matchesQuery && matchesFilter(space, filter);
+}
+
+/** Each filter tests its own fact: a locked room with a meeting on is both. */
+function matchesFilter(space: Space, filter: SpaceFilter) {
+  switch (filter) {
+    case "all":
+      return true;
+    case "live":
+      return space.live;
+    case "locked":
+      return space.locked;
+    case "occupied":
+      return space.participants > 0;
+    case "empty":
+      return space.participants === 0;
+  }
 }
