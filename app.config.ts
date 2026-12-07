@@ -122,7 +122,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         ...config.ios?.infoPlist,
         // A call with people in it keeps going, and the world socket with
         // it, when you leave the app (see useKeepCallInBackground).
-        UIBackgroundModes: ["audio"],
+        UIBackgroundModes: [
+          ...new Set([
+            ...((config.ios?.infoPlist?.UIBackgroundModes as string[]) ?? []),
+            "audio",
+          ]),
+        ],
       },
     },
     android: {
