@@ -212,6 +212,10 @@ export const useSpaceOf = (userId: string | undefined) =>
     return state.spaces[key]?.name ?? key;
   });
 
+/** Somebody anywhere on campus; undefined while they're not on it. */
+export const usePresence = (userId: string | null | undefined) =>
+  useWorldStore((state) => (userId ? state.players[userId] : undefined));
+
 export const useMyStatus = () =>
   useWorldStore((state) =>
     state.selfId ? state.players[state.selfId]?.status : undefined,

@@ -16,6 +16,8 @@ import {
   type Presence,
   useAroundMe,
   useIsWatching,
+  usePresence,
+  useSpaceOf,
   useWorldReady,
 } from "@store/world";
 import { useRouter } from "expo-router";
@@ -49,12 +51,14 @@ export function HappeningAroundYou() {
   const watching = useIsWatching();
   const personSheet = React.useRef<BottomSheetModal>(null);
   const [personId, setPersonId] = React.useState<string | null>(null);
+  // Followed anywhere on campus, not just in your space: walking into
+  // earshot or another room doesn't take them off it.
+  const person = usePresence(personId);
+  const personLocation = useSpaceOf(personId ?? undefined);
 
   if (!ready) return null;
 
   const spaceName = space?.name ?? "";
-  // Gone from the list once they leave your space; the sheet says so.
-  const person = inMySpace.find((player) => player.userId === personId);
 
   const openPerson = (userId: string) => {
     setPersonId(userId);
@@ -126,7 +130,7 @@ export function HappeningAroundYou() {
         ref={personSheet}
         userId={personId}
         status={person?.status}
-        location={person ? spaceName : undefined}
+        location={personLocation}
         canGoTo={Boolean(person) && !watching}
         onGoTo={() => {
           if (!personId || !goTo(personId)) return;

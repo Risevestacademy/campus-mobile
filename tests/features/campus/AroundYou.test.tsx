@@ -175,6 +175,33 @@ describe("HappeningAroundYou", () => {
       });
     });
 
+    it("keeps following them when they walk into earshot", async () => {
+      arrive(player("Bo"));
+      await renderAround();
+      await fireEvent.press(screen.getByLabelText("Open Bo's card"));
+      await screen.findByText("Drawing all day.");
+
+      await act(() => apply({ type: "nearby", userIds: ["Bo"] }));
+
+      expect(screen.queryByText("Not on campus")).toBeNull();
+      expect(screen.getByLabelText("Go to Bo")).not.toBeDisabled();
+    });
+
+    it("says where they've gone when they leave your space", async () => {
+      arrive(player("Bo"));
+      await renderAround();
+      await fireEvent.press(screen.getByLabelText("Open Bo's card"));
+      await screen.findByText("Drawing all day.");
+
+      await act(() =>
+        apply({ type: "spaceChanged", userId: "Bo", spaceKey: "studio" }),
+      );
+
+      expect(screen.getByText("studio")).toBeTruthy();
+      expect(screen.queryByText("Not on campus")).toBeNull();
+      expect(screen.getByLabelText("Go to Bo")).not.toBeDisabled();
+    });
+
     it("can't walk over while another device stands for you", async () => {
       arrive(player("Bo"));
       await act(() => apply({ type: "watching" }));
