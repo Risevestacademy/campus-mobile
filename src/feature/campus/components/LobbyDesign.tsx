@@ -26,7 +26,6 @@ type Shape = {
  */
 const SHAPES: Shape[] = [
   {
-    // 1. Turquoise donut: outer 75, inner 25.
     size: 75,
     ring: (75 - 25) / 2,
     className: "border-identity-turquoise",
@@ -35,7 +34,6 @@ const SHAPES: Shape[] = [
     drift: { x: 6, y: -9, ms: 2300, delayMs: 0 },
   },
   {
-    // 3. Accent donut: outer 56, inner 20.
     size: 56,
     ring: (56 - 20) / 2,
     className: "border-action-accent",
@@ -44,7 +42,6 @@ const SHAPES: Shape[] = [
     drift: { x: -5, y: -10, ms: 1900, delayMs: 300 },
   },
   {
-    // 4. On-colour donut: outer 72, inner 26.
     size: 72,
     ring: (72 - 26) / 2,
     className: "border-bg-on-colour",
@@ -53,7 +50,6 @@ const SHAPES: Shape[] = [
     drift: { x: -7, y: 8, ms: 2600, delayMs: 600 },
   },
   {
-    // 2. Coral solid, 112, with a 5px on-colour border: in between all.
     size: 112,
     className: "bg-text-coral border-[5px] border-bg-on-colour",
     x: WIDTH / 2,
@@ -96,6 +92,7 @@ export function LobbyDesign({ animate = true }: { animate?: boolean }) {
       {SHAPES.map((shape) => (
         <Animated.View
           key={shape.className}
+          testID="lobby-shape"
           className={cn("absolute rounded-full", shape.className)}
           style={[
             {

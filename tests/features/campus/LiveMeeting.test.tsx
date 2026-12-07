@@ -101,6 +101,29 @@ describe("LiveMeeting", () => {
     expect(screen.getByText("Ada + 1 other")).toBeTruthy();
   });
 
+  it.each([
+    ["2026-11-26T10:06:00.000Z", "just started"],
+    ["2026-11-26T09:01:00.000Z", "started 1 h 5 min ago"],
+    ["2026-11-26T08:06:00.000Z", "started 2 h ago"],
+  ])("says a meeting from %s has %s", async (startsAt, text) => {
+    mockLive = [{ ...inRoom, startsAt }];
+    await render(<LiveMeeting />);
+
+    expect(screen.getByText(`Classroom A · ${text}`)).toBeTruthy();
+  });
+
+  it("says when nobody's in the room yet", async () => {
+    mockLive = [
+      {
+        ...inRoom,
+        join: { ...inRoom.join!, spaceKey: "classroom-b" },
+      } as LiveMeetingItem,
+    ];
+    await render(<LiveMeeting />);
+
+    expect(screen.getByText("Nobody's in yet")).toBeTruthy();
+  });
+
   it("opens the room's page from Details", async () => {
     mockLive = [inRoom];
     await render(<LiveMeeting />);

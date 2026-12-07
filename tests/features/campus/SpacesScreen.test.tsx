@@ -294,6 +294,35 @@ describe("SpacesScreen", () => {
     expect(screen.queryByText("Study Pod 1")).toBeNull();
   });
 
+  it("says so when the map has no spaces yet", async () => {
+    await render(<SpacesScreen />);
+    await act(() =>
+      useWorldStore.getState().apply({
+        type: "snapshot",
+        players: [],
+        spaces: [{ spaceKey: "_default", name: "Corridors" }],
+        lockableSpaces: [],
+        lockedSpaces: [],
+      } as unknown as ServerMessage),
+    );
+
+    expect(
+      screen.getByText("There are no spaces on this map yet."),
+    ).toBeTruthy();
+  });
+
+  it("says so when nothing matches the search", async () => {
+    await render(<SpacesScreen />);
+    await act(() => useWorldStore.getState().apply(snapshot()));
+
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("Search spaces or people"),
+      "zebra",
+    );
+
+    expect(screen.getByText("No spaces match.")).toBeTruthy();
+  });
+
   it("opens a space when you tap it", async () => {
     await render(<SpacesScreen />);
     await act(() => useWorldStore.getState().apply(snapshot()));

@@ -24,6 +24,15 @@ jest.mock("@shared/hooks/useWs", () => ({
   }),
 }));
 
+const mockToastError = jest.fn();
+jest.mock("@shared/components/atoms", () => ({
+  ...jest.requireActual("@shared/components/atoms"),
+  toast: {
+    success: jest.fn(),
+    error: (...args: unknown[]) => mockToastError(...args),
+  },
+}));
+
 /** People by name; "You" is you. */
 const named = (...names: string[]): SpacePerson[] =>
   names.map((name) =>
@@ -51,6 +60,7 @@ describe("SpaceInfoScreen", () => {
   beforeEach(() => {
     mockSend.mockClear();
     mockPush.mockClear();
+    mockToastError.mockClear();
     useEntryRequestStore.getState().clear();
   });
 
@@ -118,42 +128,50 @@ describe("SpaceInfoScreen", () => {
     });
   });
 
-  it("joins two names with and", async () => {
+  it.each([
+    [named("Catherine", "David"), false, "Catherine and David"],
+    [named("You", "David"), true, "You and David"],
+    [named("You"), true, "Just you"],
+  ])("says who's here (%#): %s", async (people, youAreHere, text) => {
     await render(
       <SpaceInfoScreen
-        space={space({
-          status: "occupied",
-          people: named("Catherine", "David"),
-          participants: 2,
-        })}
+        space={space({ people, youAreHere, participants: people.length })}
       />,
     );
 
-    expect(screen.getByText("Catherine and David")).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it("puts you first, and says when it's just you", async () => {
-    const { rerender } = await render(
-      <SpaceInfoScreen
-        space={space({
-          people: named("You", "David"),
-          youAreHere: true,
-          participants: 2,
-        })}
-      />,
-    );
-    expect(screen.getByText("You and David")).toBeTruthy();
+  it("says so when you can't ask because campus isn't connected", async () => {
+    mockSend.mockReturnValueOnce(false);
+    await render(<SpaceInfoScreen space={space({ status: "locked" })} />);
 
-    await rerender(
-      <SpaceInfoScreen
-        space={space({
-          people: named("You"),
-          youAreHere: true,
-          participants: 1,
-        })}
-      />,
+    await fireEvent.press(screen.getByText("Ask to join"));
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      "You're not connected to campus right now.",
+      "Can't ask",
     );
-    expect(screen.getByText("Just you")).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("offers to ask again after a request ended, saying why", async () => {
+    const store = useEntryRequestStore.getState();
+    store.start("pod-1", "Study Pod 1");
+    store.update({ phase: "ended", reason: "They said no this time." });
+    await render(<SpaceInfoScreen space={space({ status: "locked" })} />);
+
+    expect(screen.getByText("They said no this time.")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Ask again"));
+
+    expect(mockSend).toHaveBeenCalledWith({
+      type: "goToSpace",
+      spaceKey: "pod-1",
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/space/[id]/request-lobby",
+      params: { id: "pod-1" },
+    });
   });
 
   it("walks straight into an open space", async () => {
