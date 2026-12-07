@@ -1,17 +1,20 @@
 import { useAskToJoin } from "@features/campus/hooks/useAskToJoin";
 import { useEntryRequestWatcher } from "@features/campus/hooks/useEntryRequestWatcher";
 import { useEntryRequestStore } from "@features/campus/store/entryRequest";
+import { ANSWER_TIMEOUT_MS } from "@features/campus/store/entryRequestMachine";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
 import { act, renderHook } from "@testing-library/react-native";
 
 const mockSend = jest.fn(() => true);
+let mockStatus = "open";
 const mockListeners = new Set<(message: unknown) => void>();
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
 
 jest.mock("@shared/hooks/useWs", () => ({
   useWs: () => ({
+    status: mockStatus,
     send: mockSend,
     subscribe: (listener: (message: unknown) => void) => {
       mockListeners.add(listener);
@@ -54,9 +57,11 @@ const ended = (outcome: string) => ({
   answeredBy: outcome === "admitted" || outcome === "declined" ? "ada" : null,
 });
 
+let watcher: Awaited<ReturnType<typeof renderHook>> | undefined;
+
 /** The screen's hook, with the app-wide watcher running beside it. */
 async function render() {
-  await renderHook(() => useEntryRequestWatcher());
+  watcher = await renderHook(() => useEntryRequestWatcher());
   return renderHook(() => useAskToJoin("pod-1", "Study Pod 1"));
 }
 
@@ -78,6 +83,7 @@ describe("asking to join a locked space", () => {
     mockToastSuccess.mockClear();
     mockToastError.mockClear();
     mockListeners.clear();
+    mockStatus = "open";
     useEntryRequestStore.getState().clear();
     useWorldStore.getState().reset();
     useWorldStore.getState().apply({
@@ -124,10 +130,12 @@ describe("asking to join a locked space", () => {
       type: "goToSpace",
       spaceKey: "pod-1",
     });
-    expect(mockToastSuccess).toHaveBeenCalledWith("You're in Study Pod 1");
+    // Not in yet: the walk in has to make it.
+    expect(mockToastSuccess).not.toHaveBeenCalled();
 
     await emit({ type: "walkEnded", toSpaceKey: "pod-1", reason: "arrived" });
     expect(request()).toBeNull();
+    expect(mockToastSuccess).toHaveBeenCalledWith("You're in Study Pod 1");
   });
 
   it("says so when the answer is no", async () => {
@@ -213,5 +221,58 @@ describe("asking to join a locked space", () => {
     await emit(named("bo"));
 
     expect(result.current.phase).toBe("walking");
+  });
+
+  it("ends with a toast when nobody answers in two minutes", async () => {
+    jest.useFakeTimers();
+    try {
+      await askAtDoor();
+      mockSend.mockClear();
+
+      await act(async () => {
+        jest.advanceTimersByTime(ANSWER_TIMEOUT_MS);
+      });
+
+      expect(mockSend).toHaveBeenCalledWith({
+        type: "withdrawEntryRequest",
+        requestId: "req-1",
+      });
+      expect(request()?.phase).toBe("ended");
+      expect(mockToastError).toHaveBeenCalledWith(
+        "Nobody answered, so the request ended.",
+        "Not let into Study Pod 1",
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("doesn't time out once there's an answer", async () => {
+    jest.useFakeTimers();
+    try {
+      await askAtDoor();
+      await emit(ended("declined"));
+      mockToastError.mockClear();
+
+      await act(async () => {
+        jest.advanceTimersByTime(ANSWER_TIMEOUT_MS);
+      });
+
+      expect(mockToastError).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("ends the request when the connection drops", async () => {
+    await askAtDoor();
+
+    mockStatus = "connecting";
+    await watcher!.rerender({});
+
+    expect(request()).toMatchObject({
+      phase: "ended",
+      reason: "You lost your connection, so the request ended.",
+    });
   });
 });

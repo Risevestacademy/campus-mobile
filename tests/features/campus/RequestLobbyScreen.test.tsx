@@ -48,6 +48,18 @@ describe("RequestLobbyScreen", () => {
     ).toBeTruthy();
   });
 
+  it("says there's no request when opened without one", async () => {
+    await renderLobby();
+
+    expect(screen.getByText("No request")).toBeTruthy();
+    expect(
+      screen.getByText("You haven't asked to join Study Pod 1"),
+    ).toBeTruthy();
+    expect(screen.queryByText("Waiting for host to let you in")).toBeNull();
+    expect(screen.queryByText("Cancel request")).toBeNull();
+    expect(screen.getByText("Back to campus")).toBeTruthy();
+  });
+
   it("goes back to campus and leaves the request open", async () => {
     waiting();
     await renderLobby();

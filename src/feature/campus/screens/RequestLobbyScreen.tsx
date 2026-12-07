@@ -56,33 +56,48 @@ export function RequestLobbyScreen({
     router.back();
   };
 
+  const idle = phase === "idle";
   const ended = phase === "ended";
   const entering = phase === "entering";
+  // Waiting on world or on somebody inside.
+  const pending = !idle && !ended && !entering;
 
   return (
     <SafeArea className="bg-bg-band px-6">
       <View className="flex-1 items-center justify-center gap-5">
         <View className="mb-6">
-          <LobbyDesign animate={!ended && !entering} />
+          <LobbyDesign animate={pending} />
         </View>
         <RequestPill
-          label={ended ? "Request ended" : entering ? "Let in" : "Request sent"}
-          busy={!ended && !entering}
+          label={
+            idle
+              ? "No request"
+              : ended
+                ? "Request ended"
+                : entering
+                  ? "Let in"
+                  : "Request sent"
+          }
+          busy={pending}
         />
         <Text variant="h1" className="text-center text-text-on-dark">
-          {ended
-            ? "You weren't let in"
-            : entering
-              ? `Walking you into ${spaceName}`
-              : "Waiting for host to let you in"}
+          {idle
+            ? `You haven't asked to join ${spaceName}`
+            : ended
+              ? "You weren't let in"
+              : entering
+                ? `Walking you into ${spaceName}`
+                : "Waiting for host to let you in"}
         </Text>
         <Text
           variant="body-md"
           className="text-center text-text-rail opacity-80"
         >
-          {ended
-            ? reason
-            : "You can leave this screen. We’ll ping you the moment they answer."}
+          {idle
+            ? "Ask from the space's page, and you'll wait here for an answer."
+            : ended
+              ? reason
+              : "You can leave this screen. We’ll ping you the moment they answer."}
         </Text>
       </View>
       <View className="gap-3 pb-4">
@@ -92,11 +107,13 @@ export function RequestLobbyScreen({
           label="Back to campus"
           onPress={backToCampus}
         />
-        <Button
-          variant="tertiary"
-          label={ended ? "Close" : "Cancel request"}
-          onPress={cancelRequest}
-        />
+        {idle ? null : (
+          <Button
+            variant="tertiary"
+            label={ended ? "Close" : "Cancel request"}
+            onPress={cancelRequest}
+          />
+        )}
       </View>
     </SafeArea>
   );

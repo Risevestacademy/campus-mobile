@@ -16,6 +16,8 @@ export type EntryRequest = {
   reason: string | null;
   /** Cancel was tapped before world named the request: withdraw it then. */
   cancelling: boolean;
+  /** The request has gone out (after the walk to the door stopped there). */
+  asked: boolean;
 };
 
 type EntryRequestState = {
@@ -23,6 +25,8 @@ type EntryRequestState = {
   request: EntryRequest | null;
   start: (spaceKey: string, spaceName: string) => void;
   update: (changes: Partial<EntryRequest>) => void;
+  /** Sets the whole request, as the state machine decides. */
+  replace: (request: EntryRequest | null) => void;
   clear: () => void;
 };
 
@@ -41,12 +45,14 @@ export const useEntryRequestStore = create<EntryRequestState>((set) => ({
         requestId: null,
         reason: null,
         cancelling: false,
+        asked: false,
       },
     }),
   update: (changes) =>
     set((state) =>
       state.request ? { request: { ...state.request, ...changes } } : state,
     ),
+  replace: (request) => set({ request }),
   clear: () => set({ request: null }),
 }));
 
