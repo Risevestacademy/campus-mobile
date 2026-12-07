@@ -1,5 +1,5 @@
 import { Back } from "@shared/components";
-import { Pill, Row, Spinner, Text, TextField } from "@shared/components/atoms";
+import { Pill, Row, Text, TextField } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { useRouter } from "expo-router";
 import { Search } from "lucide-react-native";
@@ -8,6 +8,7 @@ import { ScrollView, TouchableOpacity, View } from "react-native";
 import { withUniwind } from "uniwind";
 
 import { SpacesListView } from "../components";
+import { CampusLoading } from "../components/CampusLoading";
 import { matchesSpace } from "../helpers";
 import { useCampusSpaces } from "../hooks";
 import type { Space, SpaceFilter } from "../types";
@@ -46,11 +47,8 @@ export function SpacesScreen() {
     });
 
   const empty = !ready ? (
-    <View className="items-center gap-2 py-10">
-      <Spinner size={20} />
-      <Text variant="caption" color="muted">
-        Campus is loading…
-      </Text>
+    <View className="py-10">
+      <CampusLoading />
     </View>
   ) : (
     <Text variant="caption" color="muted" className="py-10 text-center">

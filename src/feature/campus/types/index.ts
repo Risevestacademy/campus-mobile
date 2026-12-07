@@ -15,4 +15,10 @@ export type {
   SearchSection,
   SpaceResult,
 } from "./search";
-export type { Space, SpaceFilter, SpaceStatus, SpaceType } from "./spaces";
+export type {
+  Space,
+  SpaceFilter,
+  SpacePerson,
+  SpaceStatus,
+  SpaceType,
+} from "./spaces";

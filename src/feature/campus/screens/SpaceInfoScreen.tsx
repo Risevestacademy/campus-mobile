@@ -3,7 +3,6 @@ import {
   Button,
   MultiAvatar,
   Row,
-  Spinner,
   Text,
   toast,
 } from "@shared/components/atoms";
@@ -14,6 +13,8 @@ import React from "react";
 import { View } from "react-native";
 import { withUniwind } from "uniwind";
 
+import { CampusLoading } from "../components/CampusLoading";
+import { describePeople, toAvatars } from "../helpers/people";
 import { useAskToJoin, useGoToSpace } from "../hooks";
 import type { Space } from "../types";
 
@@ -38,18 +39,6 @@ function describe(space: Space) {
   return space.participants > 0
     ? "Open. Walk in and join the conversation."
     : "Nobody's here yet. Walk in and start something.";
-}
-
-/**
- * "You and David", "Catherine, David and 3 others", "Just you". You lead the
- * list when you're there (see `toCampusSpaces`).
- */
-function whoIsHere(people: string[], youAreHere: boolean) {
-  if (people.length === 0) return "Nobody is here";
-  if (youAreHere && people.length === 1) return "Just you";
-  if (people.length <= 2) return people.join(" and ");
-  const others = people.length - 2;
-  return `${people[0]}, ${people[1]} and ${others} ${others === 1 ? "other" : "others"}`;
 }
 
 /**
@@ -144,12 +133,7 @@ export function SpaceInfoPlaceholder({ ready }: { ready: boolean }) {
             This space isn&apos;t on the map any more.
           </Text>
         ) : (
-          <>
-            <Spinner size={20} />
-            <Text variant="caption" color="muted">
-              Campus is loading…
-            </Text>
-          </>
+          <CampusLoading />
         )}
       </View>
     </SafeArea>
@@ -185,14 +169,11 @@ export function SpaceInfoScreen({ space }: SpaceInfoScreenProps) {
               size={28}
               max={FACES_SHOWN}
               ringClassName="border-overlay-white-15/90"
-              participants={space.people.map((name, index) => ({
-                id: `${name}:${index}`,
-                placeholder: name.slice(0, 1).toUpperCase(),
-              }))}
+              participants={toAvatars(space.people)}
             />
           ) : null}
           <Text variant="body-sm" className="shrink">
-            {whoIsHere(space.people, space.youAreHere)}
+            {describePeople(space.people, "sentence")}
           </Text>
         </Row>
       </SpaceHeader>

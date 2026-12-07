@@ -1,6 +1,6 @@
 import { SpaceInfoScreen } from "@features/campus";
 import { useEntryRequestStore } from "@features/campus/store/entryRequest";
-import type { Space } from "@features/campus/types";
+import type { Space, SpacePerson } from "@features/campus/types";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
@@ -23,6 +23,14 @@ jest.mock("@shared/hooks/useWs", () => ({
     socket: null,
   }),
 }));
+
+/** People by name; "You" is you. */
+const named = (...names: string[]): SpacePerson[] =>
+  names.map((name) =>
+    name === "You"
+      ? { id: "me", name: "Me", isYou: true }
+      : { id: name.toLowerCase(), name, isYou: false },
+  );
 
 // The facts follow the status given, unless a test sets them itself.
 const space = (overrides: Partial<Space>): Space => ({
@@ -84,7 +92,7 @@ describe("SpaceInfoScreen", () => {
       <SpaceInfoScreen
         space={space({
           status: "locked",
-          people: ["Ada", "Bo", "Cy", "Dee"],
+          people: named("Ada", "Bo", "Cy", "Dee"),
           participants: 4,
         })}
       />,
@@ -115,7 +123,7 @@ describe("SpaceInfoScreen", () => {
       <SpaceInfoScreen
         space={space({
           status: "occupied",
-          people: ["Catherine", "David"],
+          people: named("Catherine", "David"),
           participants: 2,
         })}
       />,
@@ -128,7 +136,7 @@ describe("SpaceInfoScreen", () => {
     const { rerender } = await render(
       <SpaceInfoScreen
         space={space({
-          people: ["You", "David"],
+          people: named("You", "David"),
           youAreHere: true,
           participants: 2,
         })}
@@ -138,7 +146,11 @@ describe("SpaceInfoScreen", () => {
 
     await rerender(
       <SpaceInfoScreen
-        space={space({ people: ["You"], youAreHere: true, participants: 1 })}
+        space={space({
+          people: named("You"),
+          youAreHere: true,
+          participants: 1,
+        })}
       />,
     );
     expect(screen.getByText("Just you")).toBeTruthy();
@@ -164,7 +176,7 @@ describe("SpaceInfoScreen", () => {
         space={space({
           status: "live",
           meeting: "Design crit",
-          people: ["Ada"],
+          people: named("Ada"),
           participants: 1,
         })}
       />,

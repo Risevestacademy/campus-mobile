@@ -4,23 +4,13 @@ import type {
   LiveMeetingItem,
   Space,
   SpaceFilter,
+  SpacePerson,
   SpaceStatus,
 } from "../types";
+import { describePeople } from "./people";
 
 /** The corridors and grounds: everywhere outside a drawn space. */
 const CORRIDORS = "_default";
-
-/** How many names a subtitle shows before "+N". */
-const NAMES_SHOWN = 2;
-
-/** "You, Ada +2", "Just you", or "Nobody here". */
-function whoIsHere(names: string[], youAreHere: boolean) {
-  if (names.length === 0) return "Nobody here";
-  if (youAreHere && names.length === 1) return "Just you";
-  const shown = names.slice(0, NAMES_SHOWN).join(", ");
-  const more = names.length - NAMES_SHOWN;
-  return more > 0 ? `${shown} +${more}` : shown;
-}
 
 /**
  * The meetings on now that are held in a space on your campus, by space key.
@@ -52,13 +42,16 @@ export function toCampusSpaces(
   >,
   live: LiveMeetingItem[] = [],
 ): Space[] {
-  // Everybody but you, by space; you're added as "You", first.
-  const namesIn = new Map<string, string[]>();
+  // Everybody by space: you first, then the rest by name.
+  const peopleIn = new Map<string, SpacePerson[]>();
   for (const player of Object.values(world.players)) {
-    if (player.userId === world.selfId) continue;
-    const names = namesIn.get(player.spaceKey) ?? [];
-    names.push(player.displayName ?? "Someone");
-    namesIn.set(player.spaceKey, names);
+    const people = peopleIn.get(player.spaceKey) ?? [];
+    people.push({
+      id: player.userId,
+      name: player.displayName ?? "Someone",
+      isYou: player.userId === world.selfId,
+    });
+    peopleIn.set(player.spaceKey, people);
   }
   const yourSpace = world.selfId
     ? world.players[world.selfId]?.spaceKey
@@ -71,24 +64,24 @@ export function toCampusSpaces(
     .filter((space) => space.spaceKey !== CORRIDORS)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((space) => {
-      const others = (namesIn.get(space.spaceKey) ?? []).sort((a, b) =>
-        a.localeCompare(b),
+      const people = (peopleIn.get(space.spaceKey) ?? []).sort(
+        (a, b) =>
+          Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name),
       );
       const youAreHere = yourSpace === space.spaceKey;
-      const names = youAreHere ? ["You", ...others] : others;
       const isLocked = locked.has(space.spaceKey);
       const meeting = meetings.get(space.spaceKey);
       const status: SpaceStatus = meeting
         ? "live"
         : isLocked
           ? "locked"
-          : names.length > 0
+          : people.length > 0
             ? "occupied"
             : "empty";
       const subtitle = [
         meeting,
         isLocked && "Locked",
-        whoIsHere(names, youAreHere),
+        describePeople(people, "list"),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -96,10 +89,10 @@ export function toCampusSpaces(
         key: space.spaceKey,
         title: space.name,
         subtitle,
-        people: names,
+        people,
         youAreHere,
         ...(meeting ? { meeting } : {}),
-        participants: names.length,
+        participants: people.length,
         live: meeting !== undefined,
         locked: isLocked,
         status,
@@ -119,7 +112,10 @@ export function matchesSpace(space: Space, filter: SpaceFilter, query: string) {
     q === "" ||
     space.title.toLowerCase().includes(q) ||
     (space.meeting?.toLowerCase().includes(q) ?? false) ||
-    space.people.some((name) => name.toLowerCase().includes(q));
+    // Not "You": your own name isn't how you'd look for a room.
+    space.people.some(
+      (person) => !person.isYou && person.name.toLowerCase().includes(q),
+    );
   return matchesQuery && matchesFilter(space, filter);
 }
 

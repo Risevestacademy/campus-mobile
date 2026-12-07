@@ -5,6 +5,7 @@ import { Video } from "lucide-react-native";
 import { View } from "react-native";
 import { withUniwind } from "uniwind";
 
+import { describePeople, toAvatars } from "../helpers/people";
 import {
   useCampusSpace,
   useHappeningNow,
@@ -28,14 +29,6 @@ function startedAgo(startsAt: string, now: number) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return `started ${hours} h${rest ? ` ${rest} min` : ""} ago`;
-}
-
-/** "Chiemezie + 28 others", "You", or that nobody's in yet. */
-function whoIsIn(people: string[]) {
-  if (people.length === 0) return "Nobody's in yet";
-  if (people.length === 1) return people[0];
-  const others = people.length - 1;
-  return `${people[0]} + ${others} ${others === 1 ? "other" : "others"}`;
 }
 
 type CampusRoom = Extract<
@@ -88,17 +81,10 @@ export function LiveMeeting() {
       </Text>
       <Row gap="sm">
         {people.length > 0 ? (
-          <MultiAvatar
-            size={24}
-            max={3}
-            participants={people.map((name, index) => ({
-              id: `${name}:${index}`,
-              placeholder: name.slice(0, 1).toUpperCase(),
-            }))}
-          />
+          <MultiAvatar size={24} max={3} participants={toAvatars(people)} />
         ) : null}
         <Text variant="caption" color="secondary" className="shrink">
-          {whoIsIn(people)}
+          {describePeople(people, "lead")}
         </Text>
       </Row>
       <View className="flex-row justify-evenly gap-2">

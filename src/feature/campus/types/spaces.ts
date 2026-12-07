@@ -11,6 +11,9 @@ export type SpaceType = "private" | "common";
  */
 export type SpaceStatus = "live" | "locked" | "occupied" | "empty";
 
+/** Somebody in a space. `isYou` marks you, shown as "You", first. */
+export type SpacePerson = { id: string; name: string; isYou: boolean };
+
 /** A space on the map, as the spaces list shows it. */
 export type Space = {
   /** The world `spaceKey`: what to open or walk to. */
@@ -18,8 +21,8 @@ export type Space = {
   title: string;
   /** Who is in it, and whether it's locked. */
   subtitle: string;
-  /** Names of the people in it, "You" first when you're one of them. */
-  people: string[];
+  /** The people in it, you first when you're one of them. */
+  people: SpacePerson[];
   /** You're standing in it. */
   youAreHere: boolean;
   /** The meeting on there now, when it's live. */

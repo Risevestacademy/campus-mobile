@@ -98,7 +98,11 @@ describe("toCampusSpaces", () => {
       key: "library",
       title: "Library",
       subtitle: "Ada, Bo +1",
-      people: ["Ada", "Bo", "Cy"],
+      people: [
+        { id: "Ada", name: "Ada", isYou: false },
+        { id: "Bo", name: "Bo", isYou: false },
+        { id: "Cy", name: "Cy", isYou: false },
+      ],
       youAreHere: false,
       participants: 3,
       live: false,
@@ -114,7 +118,7 @@ describe("toCampusSpaces", () => {
     apply({ type: "welcome", userId: "Dee", mode: "avatar" } as ServerMessage);
     let pod1 = toCampusSpaces(world()).find((s) => s.key === "pod-1");
     expect(pod1).toMatchObject({
-      people: ["You"],
+      people: [{ id: "Dee", name: "Dee", isYou: true }],
       youAreHere: true,
       subtitle: "Locked · Just you",
     });
@@ -126,7 +130,10 @@ describe("toCampusSpaces", () => {
     } as ServerMessage);
     pod1 = toCampusSpaces(world()).find((s) => s.key === "pod-1");
     expect(pod1).toMatchObject({
-      people: ["You", "Ada"],
+      people: [
+        { id: "Dee", name: "Dee", isYou: true },
+        { id: "Ada", name: "Ada", isYou: false },
+      ],
       subtitle: "Locked · You, Ada",
     });
   });
