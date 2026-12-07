@@ -16,8 +16,3 @@ android {
     abortOnError false
   }
 }
-
-dependencies {
-  // NotificationCompat, ServiceCompat and ContextCompat.
-  implementation "androidx.core:core-ktx:1.13.1"
-}
