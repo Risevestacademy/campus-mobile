@@ -46,12 +46,12 @@ export const BottomSheet = forwardRef<BottomSheetModal, SheetProps>(
         ref={ref}
         enablePanDownToClose
         // Text fields: the sheet rides up with the keyboard, settles back
-        // when it closes, and a drag puts the keyboard away. Expo resizes
-        // the window for the keyboard on Android, so the sheet must too.
+        // when it closes, and a drag puts the keyboard away. Android keeps
+        // the sheet's own keyboard offset: KeyboardProvider (app/_layout)
+        // stops the window resizing, so adjustResize would leave it covered.
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
         enableBlurKeyboardOnGesture
-        android_keyboardInputMode="adjustResize"
         backgroundStyle={background}
         handleComponent={renderHandle}
         backdropComponent={renderBackdrop}
