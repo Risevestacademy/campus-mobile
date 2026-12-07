@@ -1,22 +1,21 @@
 import React from "react";
 
-import { useEntryRequestFor } from "../store/entryRequest";
+import { useEntryRequestStore } from "../store/entryRequest";
 
 /**
- * Calls `onGone` once the request for `spaceKey` that was open goes away:
- * you walked in after a yes, or it was withdrawn. Not before it existed.
+ * Calls `onGone` when the request for `spaceKey` goes away: you walked in
+ * after a yes, or it was withdrawn. Not before it existed.
  */
 export function useWhenRequestGone(spaceKey: string, onGone: () => void) {
-  const request = useEntryRequestFor(spaceKey);
-  const seen = React.useRef(request !== null);
   const gone = React.useEffectEvent(onGone);
 
-  React.useEffect(() => {
-    if (request) {
-      seen.current = true;
-    } else if (seen.current) {
-      seen.current = false;
-      gone();
-    }
-  }, [request]);
+  React.useEffect(
+    () =>
+      useEntryRequestStore.subscribe((state, previous) => {
+        const was = previous.request?.spaceKey === spaceKey;
+        const is = state.request?.spaceKey === spaceKey;
+        if (was && !is) gone();
+      }),
+    [spaceKey],
+  );
 }

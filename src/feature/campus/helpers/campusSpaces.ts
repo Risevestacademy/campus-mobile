@@ -29,11 +29,8 @@ function meetingsBySpace(live: LiveMeetingItem[]) {
 }
 
 /**
- * Every space on the map as the spaces list shows it: its name, who is in
- * it and whether it's locked, from world; whether a meeting is on there now,
- * from your calendar. World doesn't say what a space is for, so a space that
- * can be locked counts as private and the rest as common. The corridors are
- * left out: they're not somewhere you'd go.
+ * Every space on the map, but the corridors, as the list shows it. World
+ * doesn't say what a space is for: lockable counts as private.
  */
 export function toCampusSpaces(
   world: Pick<

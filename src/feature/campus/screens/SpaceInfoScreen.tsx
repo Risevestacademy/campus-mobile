@@ -118,11 +118,7 @@ function SpaceHeader({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/**
- * The space page before there's a space to show: world hasn't sent the map
- * yet (`ready` false), or the key isn't on it, e.g. an old link after an
- * admin republished the map. Same band as the page, so nothing jumps.
- */
+/** Before the map loads, or for a key no longer on it (an old link). */
 export function SpaceInfoPlaceholder({ ready }: { ready: boolean }) {
   return (
     <SafeArea className="p-0" edges={[]}>
