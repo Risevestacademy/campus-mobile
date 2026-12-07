@@ -64,7 +64,7 @@ function AskToJoin({ space }: { space: Space }) {
 
   const toLobby = () =>
     router.push({
-      pathname: "/(app)/space/[id]/requst-lobby",
+      pathname: "/(app)/space/[id]/request-lobby",
       params: { id: space.key },
     });
 

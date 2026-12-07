@@ -51,7 +51,7 @@ describe("SpaceInfoScreen", () => {
 
     expect(mockSend).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/(app)/space/[id]/requst-lobby",
+      pathname: "/(app)/space/[id]/request-lobby",
       params: { id: "pod-1" },
     });
   });
@@ -82,7 +82,7 @@ describe("SpaceInfoScreen", () => {
     });
     // The request waits in the lobby.
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/(app)/space/[id]/requst-lobby",
+      pathname: "/(app)/space/[id]/request-lobby",
       params: { id: "pod-1" },
     });
   });
