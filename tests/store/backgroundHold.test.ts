@@ -4,13 +4,23 @@ import {
   useBackgroundHoldStore,
 } from "@store/backgroundHold";
 
-const mockStart = jest.fn<Promise<boolean>, [string, string]>(async () => true);
-const mockStop = jest.fn(async () => {});
-
+// Made in the factory: the store calls stop as it loads, before this file's
+// own variables exist.
 jest.mock("@shared/lib/callKeepAlive", () => ({
-  startCallKeepAlive: (title: string, text: string) => mockStart(title, text),
-  stopCallKeepAlive: () => mockStop(),
+  startCallKeepAlive: jest.fn(async () => true),
+  stopCallKeepAlive: jest.fn(async () => {}),
 }));
+
+type CallKeepAlive = typeof import("@shared/lib/callKeepAlive");
+const keepAlive = () =>
+  jest.requireMock<{
+    startCallKeepAlive: jest.MockedFunction<
+      CallKeepAlive["startCallKeepAlive"]
+    >;
+    stopCallKeepAlive: jest.MockedFunction<CallKeepAlive["stopCallKeepAlive"]>;
+  }>("@shared/lib/callKeepAlive");
+const mockStart = keepAlive().startCallKeepAlive;
+const mockStop = keepAlive().stopCallKeepAlive;
 
 const notice = (overrides: Partial<HoldNotice> = {}): HoldNotice => ({
   title: "In a call",
@@ -29,12 +39,16 @@ describe("background holds", () => {
     mockStop.mockClear();
   });
 
-  it("stops a service left over from before the app's JS started", async () => {
-    await jest.isolateModulesAsync(async () => {
-      await import("@store/backgroundHold");
+  it("stops a service left over from before the app's JS started", () => {
+    let stopped = 0;
+    jest.isolateModules(() => {
+      // A fresh store, as at launch; isolateModules needs require.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("@store/backgroundHold");
+      stopped = keepAlive().stopCallKeepAlive.mock.calls.length;
     });
 
-    expect(mockStop).toHaveBeenCalledTimes(1);
+    expect(stopped).toBe(1);
   });
 
   it("runs the service from the first hold to the last release", () => {
