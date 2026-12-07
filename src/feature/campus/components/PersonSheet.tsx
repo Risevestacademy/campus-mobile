@@ -26,7 +26,6 @@ type PersonSheetProps = {
   /** Whose card it is; null until one is opened. */
   userId: string | null;
   status?: Status | null;
-  /** The space they're in. */
   location?: string;
   onGoTo: () => void;
   /** Only while they're on campus and this device stands for you. */
@@ -65,7 +64,6 @@ export const PersonSheet = React.forwardRef<BottomSheetModal, PersonSheetProps>(
             <AvatarStatus
               status={status}
               hideDot={!status}
-              // 16 px, ringed in the sheet's colour.
               ringClassName="size-4 border-[3px] border-bg-card"
               testID="person-status"
             >

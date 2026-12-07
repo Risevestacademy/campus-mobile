@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { combine } from "zustand/middleware";
 
-import type { Project, ProjectLink, ProjectLinkType } from "../types";
+import type { Project } from "../types";
 
 /** Sample projects until the API has somewhere to keep them. */
 const SAMPLE: Project[] = [
@@ -30,42 +30,16 @@ const SAMPLE: Project[] = [
   },
 ];
 
-let nextId = SAMPLE.length + 1;
-
-/** What a link is, from where it points. */
-export function linkTypeOf(link: string): ProjectLinkType {
-  const url = link.toLowerCase();
-  if (/github\.com|gitlab\.com|bitbucket\.org/.test(url)) return "repo";
-  if (/figma\.com|behance\.net|dribbble\.com/.test(url)) return "design";
-  if (/docs\.google\.com|notion\.(so|site)|\/docs?\b/.test(url)) return "docs";
-  return "demo";
-}
-
-/**
- * A typed address as a project link of `type`, with https:// added when it
- * has no scheme. Null when it's empty or can't be an address.
- */
-export function toProjectLink(
-  text: string,
-  type: ProjectLinkType,
-): ProjectLink | null {
-  const trimmed = text.trim();
-  if (!trimmed || /\s/.test(trimmed) || !trimmed.includes(".")) return null;
-  const link = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return { link, type };
-}
-
 export const useProjectsStore = create(
-  combine({ projects: SAMPLE }, (set) => ({
+  combine({ projects: SAMPLE, nextId: SAMPLE.length + 1 }, (set, get) => ({
     /**
      * Adds a project, or replaces the one with its id. Only one project can
      * be pinned to your desk, so pinning this one unpins the rest.
      */
     save: (project: Omit<Project, "id"> & { id?: string }) => {
-      const saved: Project = {
-        ...project,
-        id: project.id ?? `project-${nextId++}`,
-      };
+      const id = project.id ?? `project-${get().nextId}`;
+      const saved: Project = { ...project, id };
+      if (!project.id) set(({ nextId }) => ({ nextId: nextId + 1 }));
       set(({ projects }) => {
         const others = projects.map((p) =>
           saved.isPinned && p.id !== saved.id ? { ...p, isPinned: false } : p,

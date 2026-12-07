@@ -9,7 +9,6 @@ import {
   TextField,
 } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
-import { capitalize } from "@shared/helpers";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Plus, Trash2, X } from "lucide-react-native";
 import React from "react";
@@ -17,6 +16,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { withUniwind } from "uniwind";
 
 import { AddLinkSheet, HeaderWithBack, LinkToIcon } from "../components";
+import { LINK_TYPES } from "../helpers/links";
 import { useProject, useProjectsStore } from "../store";
 import type { Project, ProjectLink } from "../types";
 
@@ -34,6 +34,17 @@ const EMPTY: Draft = {
   isPinned: false,
 };
 
+const sameLinks = (a: ProjectLink[], b: ProjectLink[]) =>
+  a.length === b.length &&
+  a.every((link, i) => link.link === b[i]?.link && link.type === b[i]?.type);
+
+const isChanged = (draft: Draft, initial: Draft) =>
+  draft.title !== initial.title ||
+  draft.description !== initial.description ||
+  draft.statusText !== initial.statusText ||
+  draft.isPinned !== initial.isPinned ||
+  !sameLinks(draft.links, initial.links);
+
 /** Adds a project (`id` is "new") or edits one of yours. */
 export function EditProjectScreen() {
   const router = useRouter();
@@ -46,13 +57,15 @@ export function EditProjectScreen() {
   const initial: Draft = project ?? EMPTY;
   const [draft, setDraft] = React.useState<Draft>(initial);
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  // Saved or deleted, and on the way back: a second tap does nothing.
+  const [leaving, setLeaving] = React.useState(false);
   const linkSheet = React.useRef<BottomSheetModal>(null);
 
   const set = <K extends keyof Draft>(field: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [field]: value }));
 
-  const hasChanges = JSON.stringify(draft) !== JSON.stringify(initial);
-  const canSave = hasChanges && draft.title.trim().length > 0;
+  const canSave =
+    !leaving && isChanged(draft, initial) && draft.title.trim().length > 0;
 
   const addLink = (link: ProjectLink) => {
     setDraft((current) => ({ ...current, links: [...current.links, link] }));
@@ -66,6 +79,8 @@ export function EditProjectScreen() {
     );
 
   const saveProject = () => {
+    if (!canSave) return;
+    setLeaving(true);
     save({
       ...draft,
       id: project?.id,
@@ -77,12 +92,15 @@ export function EditProjectScreen() {
   };
 
   const deleteProject = () => {
+    if (leaving) return;
+    setLeaving(true);
     setConfirmingDelete(false);
     if (project) remove(project.id);
     router.back();
   };
 
-  if (!isNew && !project) {
+  // Deleting it here shouldn't flash "isn't here" on the way out.
+  if (!isNew && !project && !leaving) {
     return (
       <SafeArea className="px-0">
         <HeaderWithBack title="Edit project" />
@@ -154,14 +172,15 @@ export function EditProjectScreen() {
                   colorClassName="accent-text-primary"
                 />
                 <View className="flex-1 gap-0.5">
-                  <Text variant="label">{capitalize(link.type)}</Text>
+                  <Text variant="label">{LINK_TYPES[link.type].label}</Text>
                   <Text variant="caption" color="secondary" numberOfLines={1}>
                     {link.link}
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => removeLink(index)}
-                  hitSlop={8}
+                  // 44pt to tap, around a 16px icon.
+                  className="-m-3 size-11 items-center justify-center"
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${link.link}`}
                 >

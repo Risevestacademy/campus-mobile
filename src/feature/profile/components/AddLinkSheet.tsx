@@ -1,16 +1,18 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "@shared/components";
 import { Button, Row, Text, TextField } from "@shared/components/atoms";
-import { capitalize } from "@shared/helpers";
 import { cn } from "@shared/utils/style";
 import React from "react";
 import { Pressable, View } from "react-native";
 
-import { linkTypeOf, toProjectLink } from "../store";
+import {
+  LINK_TYPE_KEYS,
+  LINK_TYPES,
+  linkTypeOf,
+  toProjectLink,
+} from "../helpers/links";
 import type { ProjectLink, ProjectLinkType } from "../types";
 import { LinkToIcon } from "./ProjectCard";
-
-export const LINK_TYPES: ProjectLinkType[] = ["design", "repo", "demo", "docs"];
 
 type AddLinkSheetProps = {
   onAdd: (link: ProjectLink) => void;
@@ -65,7 +67,7 @@ export const AddLinkSheet = React.forwardRef<
       <View className="gap-2">
         <Text variant="label">What is it?</Text>
         <Row wrap>
-          {LINK_TYPES.map((option) => {
+          {LINK_TYPE_KEYS.map((option) => {
             const selected = type === option;
             return (
               <Pressable
@@ -73,7 +75,7 @@ export const AddLinkSheet = React.forwardRef<
                 onPress={() => setPicked(option)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={capitalize(option)}
+                accessibilityLabel={LINK_TYPES[option].label}
                 className={cn(
                   "rounded-lg border border-border-default bg-bg-card p-2 px-3",
                   selected && "border-border-focus bg-bg-hover",
@@ -85,7 +87,7 @@ export const AddLinkSheet = React.forwardRef<
                     size={14}
                     colorClassName="accent-text-primary"
                   />
-                  <Text variant="label">{capitalize(option)}</Text>
+                  <Text variant="label">{LINK_TYPES[option].label}</Text>
                 </Row>
               </Pressable>
             );

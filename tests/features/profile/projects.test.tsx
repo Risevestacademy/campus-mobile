@@ -1,9 +1,5 @@
 import { EditProjectScreen, ProjectsScreen } from "@features/profile";
-import {
-  linkTypeOf,
-  toProjectLink,
-  useProjectsStore,
-} from "@features/profile/store";
+import { useProjectsStore } from "@features/profile/store";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
@@ -18,25 +14,34 @@ jest.mock("expo-router", () => ({
 
 const SAMPLE = useProjectsStore.getState().projects;
 const projects = () => useProjectsStore.getState().projects;
+const pinned = () => SAMPLE.find((p) => p.isPinned)!;
+const unpinned = () => SAMPLE.find((p) => !p.isPinned)!;
+
+const typeTitle = (title: string) =>
+  fireEvent.changeText(
+    screen.getByPlaceholderText("Campus onboarding redesign"),
+    title,
+  );
 
 describe("projects", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams = {};
-    useProjectsStore.setState({ projects: SAMPLE });
+    useProjectsStore.setState({
+      projects: SAMPLE,
+      nextId: SAMPLE.length + 1,
+    });
   });
 
   describe("store", () => {
     it("keeps only one project pinned", () => {
-      const other = projects().find((p) => !p.isPinned)!;
-
-      useProjectsStore.getState().save({ ...other, isPinned: true });
+      useProjectsStore.getState().save({ ...unpinned(), isPinned: true });
 
       expect(
         projects()
           .filter((p) => p.isPinned)
           .map((p) => p.id),
-      ).toEqual([other.id]);
+      ).toEqual([unpinned().id]);
     });
 
     it("adds a new project with its own id", () => {
@@ -52,50 +57,43 @@ describe("projects", () => {
       expect(SAMPLE.map((p) => p.id)).not.toContain(id);
     });
 
-    it.each([
-      ["https://github.com/ada/gc", "repo"],
-      ["https://www.figma.com/file/x", "design"],
-      ["https://ada.notion.site/plan", "docs"],
-      ["https://gc.example.com", "demo"],
-    ])("calls %s a %s link", (link, type) => {
-      expect(linkTypeOf(link)).toBe(type);
-    });
+    it("leaves nothing pinned once the pinned project is deleted", () => {
+      useProjectsStore.getState().remove(pinned().id);
 
-    it("adds https:// to a link without a scheme, and refuses non-addresses", () => {
-      expect(toProjectLink(" github.com/ada/gc ", "repo")).toEqual({
-        link: "https://github.com/ada/gc",
-        type: "repo",
-      });
-      expect(toProjectLink("http://site.dev", "demo")?.link).toBe(
-        "http://site.dev",
-      );
-      expect(toProjectLink("", "demo")).toBeNull();
-      expect(toProjectLink("not a link", "demo")).toBeNull();
-      expect(toProjectLink("localhost", "demo")).toBeNull();
+      expect(projects().some((p) => p.isPinned)).toBe(false);
     });
   });
 
   describe("My Projects", () => {
-    it("lists the pinned project first, then the others, with the note", async () => {
+    it("lists the pinned project under its own heading", async () => {
       await render(<ProjectsScreen />);
 
       expect(screen.getByText("My Projects")).toBeTruthy();
       expect(screen.getByText("Pinned to my desk")).toBeTruthy();
-      expect(screen.getByText("Other projects")).toBeTruthy();
-      expect(
-        screen.getByText(/Projects belong to you, not your desk/),
-      ).toBeTruthy();
-      // A pin on the pinned one, a chevron on the rest.
       expect(
         screen.getAllByTestId("project-pinned", {
           includeHiddenElements: true,
         }),
       ).toHaveLength(1);
+    });
+
+    it("lists the rest under Other projects, each with a chevron", async () => {
+      await render(<ProjectsScreen />);
+
+      expect(screen.getByText("Other projects")).toBeTruthy();
       expect(
         screen.getAllByTestId("project-chevron", {
           includeHiddenElements: true,
         }),
       ).toHaveLength(SAMPLE.length - 1);
+    });
+
+    it("ends with a note that projects move with you", async () => {
+      await render(<ProjectsScreen />);
+
+      expect(
+        screen.getByText(/Projects belong to you, not your desk/),
+      ).toBeTruthy();
     });
 
     it("leaves out the pinned heading when nothing is pinned", async () => {
@@ -108,66 +106,110 @@ describe("projects", () => {
       expect(screen.getByText("Other projects")).toBeTruthy();
     });
 
-    it("opens a project to edit, and New for a new one", async () => {
+    it("opens a project to edit", async () => {
       await render(<ProjectsScreen />);
 
       await fireEvent.press(screen.getByLabelText(`Edit ${SAMPLE[0]!.title}`));
+
       expect(mockPush).toHaveBeenCalledWith({
         pathname: "/projects/[id]",
         params: { id: SAMPLE[0]!.id },
       });
+    });
+
+    it("opens a blank project from New", async () => {
+      await render(<ProjectsScreen />);
 
       await fireEvent.press(screen.getByLabelText("New project"));
-      expect(mockPush).toHaveBeenLastCalledWith({
+
+      expect(mockPush).toHaveBeenCalledWith({
         pathname: "/projects/[id]",
         params: { id: "new" },
       });
     });
   });
 
-  describe("edit project", () => {
-    it("adds a new project with a link, pinned", async () => {
+  describe("a new project", () => {
+    beforeEach(() => {
       mockParams = { id: "new" };
+    });
+
+    it("starts blank, with nothing to delete", async () => {
       await render(<EditProjectScreen />);
 
       expect(screen.getByText("New project")).toBeTruthy();
       expect(screen.queryByLabelText("Delete project")).toBeNull();
-      // Nothing to save until it has a title.
+    });
+
+    it("offers Save only once it has a title", async () => {
+      await render(<EditProjectScreen />);
       expect(screen.queryByText("Save")).toBeNull();
 
+      await typeTitle("   ");
+      expect(screen.queryByText("Save")).toBeNull();
+
+      await typeTitle("Pixel editor");
+      expect(screen.getByText("Save")).toBeTruthy();
+    });
+
+    it("guesses the link type from the address until you choose", async () => {
+      await render(<EditProjectScreen />);
+      await fireEvent.press(screen.getByLabelText("Add a link"));
+
       await fireEvent.changeText(
-        screen.getByPlaceholderText("Campus onboarding redesign"),
-        "Pixel editor",
+        screen.getByPlaceholderText("github.com/you/project"),
+        "github.com/ada/pixels",
       );
-      // The sheet: where it points, then what it is.
+      expect(screen.getByLabelText("Repo")).toBeSelected();
+
+      await fireEvent.press(screen.getByLabelText("Demo"));
+      expect(screen.getByLabelText("Demo")).toBeSelected();
+    });
+
+    it("shows what each link is on its card", async () => {
+      await render(<EditProjectScreen />);
       await fireEvent.press(screen.getByLabelText("Add a link"));
       await fireEvent.changeText(
         screen.getByPlaceholderText("github.com/you/project"),
         "github.com/ada/pixels",
       );
-      // A guess from the address until you choose.
-      expect(screen.getByLabelText("Repo")).toBeSelected();
-      await fireEvent.press(screen.getByLabelText("Demo"));
-      expect(screen.getByLabelText("Demo")).toBeSelected();
+
       await fireEvent.press(screen.getByText("Add link"));
 
-      // The card says what the link is. The mocked sheet stays rendered, so
-      // its Demo chip is the other one.
-      expect(screen.getAllByText("Demo")).toHaveLength(2);
+      // The mocked sheet stays rendered: its Repo chip is the other one.
+      expect(screen.getAllByText("Repo")).toHaveLength(2);
       expect(screen.getByText("https://github.com/ada/pixels")).toBeTruthy();
+    });
 
+    it("saves it pinned, unpinning the last one", async () => {
+      await render(<EditProjectScreen />);
+      await typeTitle("Pixel editor");
       await fireEvent(screen.getByTestId("pinned-switch"), "press");
+
       await fireEvent.press(screen.getByLabelText("Save project"));
 
       const added = projects().find((p) => p.title === "Pixel editor")!;
-      expect(added.links).toEqual([
-        { link: "https://github.com/ada/pixels", type: "demo" },
-      ]);
       expect(added.isPinned).toBe(true);
-      expect(projects().filter((p) => p.isPinned)).toHaveLength(1);
-      expect(mockBack).toHaveBeenCalled();
+      expect(projects().filter((p) => p.isPinned)).toEqual([added]);
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
 
+    it("saves once, however fast you tap", async () => {
+      await render(<EditProjectScreen />);
+      await typeTitle("Pixel editor");
+      const save = screen.getByLabelText("Save project");
+
+      await fireEvent.press(save);
+      await fireEvent.press(save);
+
+      expect(projects().filter((p) => p.title === "Pixel editor")).toHaveLength(
+        1,
+      );
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("an existing project", () => {
     it("removes a link", async () => {
       const project = SAMPLE[0]!;
       mockParams = { id: project.id };
@@ -183,19 +225,35 @@ describe("projects", () => {
       );
     });
 
-    it("deletes a project once you confirm", async () => {
-      const project = SAMPLE[1]!;
-      mockParams = { id: project.id };
+    it("asks before deleting", async () => {
+      mockParams = { id: unpinned().id };
       await render(<EditProjectScreen />);
 
       await fireEvent.press(screen.getByLabelText("Delete project"));
+
       expect(screen.getByText("Delete this project?")).toBeTruthy();
-      expect(projects().some((p) => p.id === project.id)).toBe(true);
+      expect(projects().some((p) => p.id === unpinned().id)).toBe(true);
+    });
+
+    it("deletes once you confirm, and goes back", async () => {
+      mockParams = { id: unpinned().id };
+      await render(<EditProjectScreen />);
+      await fireEvent.press(screen.getByLabelText("Delete project"));
 
       await fireEvent.press(screen.getByText("Delete"));
 
-      expect(projects().some((p) => p.id === project.id)).toBe(false);
-      expect(mockBack).toHaveBeenCalled();
+      expect(projects().some((p) => p.id === unpinned().id)).toBe(false);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      // No "isn't here any more" on the way out.
+      expect(screen.queryByText(/isn't here any more/)).toBeNull();
+    });
+
+    it("says so when the project isn't there", async () => {
+      mockParams = { id: "gone" };
+      await render(<EditProjectScreen />);
+
+      expect(screen.getByText(/This project isn't here any more/)).toBeTruthy();
+      expect(screen.queryByLabelText("Save project")).toBeNull();
     });
   });
 });

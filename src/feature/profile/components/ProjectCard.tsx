@@ -1,51 +1,29 @@
 import { Card, Row, Text } from "@shared/components/atoms";
-import { capitalize } from "@shared/helpers";
 import { cn } from "@shared/utils/style";
-import {
-  ChevronRight,
-  Clock,
-  Code,
-  FileText,
-  Link,
-  PenTool,
-  Pin,
-} from "lucide-react-native";
+import { ChevronRight, Clock, Pin } from "lucide-react-native";
 import { ComponentProps } from "react";
 import { View } from "react-native";
 import { withUniwind } from "uniwind";
 
+import { LINK_TYPES } from "../helpers/links";
 import type { Project, ProjectLinkType } from "../types";
 
-const StyledPenTool = withUniwind(PenTool);
-const StyledCode = withUniwind(Code);
-const StyledLink = withUniwind(Link);
-const StyledFileText = withUniwind(FileText);
 const StyledClock = withUniwind(Clock);
 const StyledPin = withUniwind(Pin);
 const StyledChevronRight = withUniwind(ChevronRight);
 
-type IconType = ComponentProps<typeof StyledLink> & {
+type IconType = ComponentProps<typeof LINK_TYPES.demo.icon> & {
   linkType?: ProjectLinkType;
 };
 
 type ProjectCardProps = {
   project: Pick<Project, "links" | "title" | "statusText" | "isPinned">;
-  /** Opens it to edit. */
   onPress?: () => void;
 };
 
 export function LinkToIcon({ linkType, ...props }: IconType) {
-  switch (linkType) {
-    case "demo":
-      return <StyledLink {...props} />;
-    case "repo":
-      return <StyledCode {...props} />;
-    case "design":
-      return <StyledPenTool {...props} />;
-    case "docs":
-      return <StyledFileText {...props} />;
-  }
-  return <StyledLink {...props} />;
+  const Icon = LINK_TYPES[linkType ?? "demo"].icon;
+  return <Icon {...props} />;
 }
 
 export function ProjectCard({ project, onPress }: ProjectCardProps) {
@@ -96,7 +74,7 @@ export function ProjectCard({ project, onPress }: ProjectCardProps) {
                 size={12}
                 colorClassName="accent-text-primary"
               />
-              <Text variant="label">{capitalize(e.type)}</Text>
+              <Text variant="label">{LINK_TYPES[e.type].label}</Text>
             </Row>
           ))}
         </Row>

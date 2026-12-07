@@ -2,7 +2,7 @@ import { Card, Row, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { useRouter } from "expo-router";
 import { Armchair, Plus } from "lucide-react-native";
-import { SectionList, TouchableOpacity } from "react-native";
+import { Pressable, SectionList } from "react-native";
 import { withUniwind } from "uniwind";
 
 import { HeaderWithBack, ProjectCard } from "../components";
@@ -33,8 +33,8 @@ export function ProjectsScreen() {
       <HeaderWithBack
         title="My Projects"
         action={
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <Pressable
+            className="active:opacity-80"
             onPress={() =>
               router.push({ pathname: "/projects/[id]", params: { id: "new" } })
             }
@@ -47,7 +47,7 @@ export function ProjectsScreen() {
                 New
               </Text>
             </Row>
-          </TouchableOpacity>
+          </Pressable>
         }
       />
       <SectionList
