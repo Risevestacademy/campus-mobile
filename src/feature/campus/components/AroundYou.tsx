@@ -1,3 +1,4 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type { CallParticipant } from "@shared/components";
 import {
   AvatarStatus,
@@ -6,6 +7,7 @@ import {
   MultiAvatar,
   Row,
   Text,
+  toast,
 } from "@shared/components/atoms";
 import { deskRoute, formatParticipantPresentation } from "@shared/helpers";
 import { useWalk } from "@shared/hooks/useWalk";
@@ -14,14 +16,18 @@ import {
   type Presence,
   useAroundMe,
   useIsWatching,
+  usePresence,
+  useSpaceOf,
   useWorldReady,
 } from "@store/world";
 import { useRouter } from "expo-router";
 import { AudioLines, Hand, Navigation } from "lucide-react-native";
+import React from "react";
 import { Pressable, View } from "react-native";
 import { withUniwind } from "uniwind";
 
 import { useCurrentCall } from "../hooks";
+import { PersonSheet } from "./PersonSheet";
 
 const StyledAudioLines = withUniwind(AudioLines);
 const StyledHand = withUniwind(Hand);
@@ -43,10 +49,23 @@ export function HappeningAroundYou() {
   const router = useRouter();
   // Only the device standing for you can walk.
   const watching = useIsWatching();
+  const personSheet = React.useRef<BottomSheetModal>(null);
+  const [personId, setPersonId] = React.useState<string | null>(null);
+  // Followed anywhere on campus, not just in your space: walking into
+  // earshot or another room doesn't take them off it.
+  const person = usePresence(personId);
+  const personLocation = useSpaceOf(personId ?? undefined);
 
   if (!ready) return null;
 
   const spaceName = space?.name ?? "";
+
+  const openPerson = (userId: string) => {
+    setPersonId(userId);
+    personSheet.current?.present();
+  };
+
+  const goTo = (userId: string) => walk({ type: "goTo", userId });
 
   const joinConversation = () => {
     router.push({
@@ -70,10 +89,8 @@ export function HappeningAroundYou() {
         ]
       : []),
     ...inMySpace.map((player) => ({
-      onNavigate: watching
-        ? undefined
-        : () => walk({ type: "goTo", userId: player.userId }),
-      onOpen: () => router.push(deskRoute(player.userId)),
+      onNavigate: watching ? undefined : () => goTo(player.userId),
+      onOpen: () => openPerson(player.userId),
       id: player.userId,
       participants: [{ id: player.userId, name: nameOf(player) }],
       desc: spaceName,
@@ -109,6 +126,22 @@ export function HappeningAroundYou() {
           </View>
         ))
       )}
+      <PersonSheet
+        ref={personSheet}
+        userId={personId}
+        status={person?.status}
+        location={personLocation}
+        canGoTo={Boolean(person) && !watching}
+        onGoTo={() => {
+          if (!personId || !goTo(personId)) return;
+          toast.success(`Walking to ${person ? nameOf(person) : "them"}`);
+          personSheet.current?.dismiss();
+        }}
+        onViewDesk={() => {
+          personSheet.current?.dismiss();
+          if (personId) router.push(deskRoute(personId));
+        }}
+      />
     </Card>
   );
 }
@@ -145,7 +178,7 @@ function Happening({
         onPress={onOpen}
         disabled={!onOpen}
         accessibilityRole={onOpen ? "button" : undefined}
-        accessibilityLabel={onOpen ? `Open ${who}'s desk` : undefined}
+        accessibilityLabel={onOpen ? `Open ${who}'s card` : undefined}
         // The dot says this to sighted people.
         accessibilityValue={status ? { text: status } : undefined}
         className="flex-1 flex-row items-center gap-2"
