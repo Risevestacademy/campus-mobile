@@ -1,3 +1,5 @@
+import { PermissionsAndroid, Platform } from "react-native";
+
 type Lib = typeof import("@shared/lib/callKeepAlive");
 
 const mockNative = {
@@ -21,23 +23,35 @@ function load({
     jest.doMock("expo", () => ({
       requireOptionalNativeModule: () => (native ? mockNative : null),
     }));
-    jest.doMock("react-native", () => ({
-      Platform: { OS: os, Version: version },
-      PermissionsAndroid: {
-        PERMISSIONS: { POST_NOTIFICATIONS: "post-notifications" },
-        RESULTS: { GRANTED: "granted" },
-        check: mockCheck,
-        request: mockRequest,
-      },
-    }));
     // A fresh copy per case, with its own mocks; isolateModules needs require.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     lib = require("@shared/lib/callKeepAlive");
   });
+  // React Native loads Platform and PermissionsAndroid lazily, when they're
+  // first used: after the isolated load, from the usual registry. So that's
+  // where they're overridden, rather than mocking the whole module (a stub
+  // of it leaves Expo logging after the test).
+  jest.replaceProperty(Platform, "OS", os as typeof Platform.OS);
+  jest.spyOn(Platform, "Version", "get").mockReturnValue(version);
+  jest
+    .spyOn(PermissionsAndroid, "check")
+    .mockImplementation((permission) => mockCheck(permission));
+  jest
+    .spyOn(PermissionsAndroid, "request")
+    .mockImplementation(
+      (permission) =>
+        mockRequest(permission) as ReturnType<
+          typeof PermissionsAndroid.request
+        >,
+    );
   return lib!;
 }
 
 describe("callKeepAlive", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockNative.start.mockResolvedValue(true);
@@ -92,7 +106,9 @@ describe("callKeepAlive", () => {
 
     await lib.startCallKeepAlive("In a call", "Library");
 
-    expect(mockRequest).toHaveBeenCalledWith("post-notifications");
+    expect(mockRequest).toHaveBeenCalledWith(
+      "android.permission.POST_NOTIFICATIONS",
+    );
     expect(mockNative.start).toHaveBeenCalledTimes(2);
   });
 
