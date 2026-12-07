@@ -1,8 +1,8 @@
 import { toast } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
+import { deskRoute } from "@shared/helpers";
 import { useMyDesk } from "@shared/hooks/useDesks";
-import { useWs } from "@shared/hooks/useWs";
-import type { ClientMessage } from "@shared/lib/ws";
+import { useWalk } from "@shared/hooks/useWalk";
 import { useMySpace } from "@store/world";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -28,7 +28,7 @@ import type { QuickAction, SearchFilter } from "../types";
 export function SearchScreen() {
   const router = useRouter();
   const openMeeting = useOpenMeeting();
-  const { send } = useWs();
+  const walk = useWalk();
   const { goToSpace } = useGoToSpace();
   const myDesk = useMyDeskTarget();
   const holdsDesk = useMyDesk() !== null;
@@ -45,21 +45,10 @@ export function SearchScreen() {
 
   const showHome = query.trim() === "" && filter === "all";
 
-  /** Asks world to walk you there; true when it was sent. */
-  const walk = (message: ClientMessage) => {
-    const sent = send(message);
-    if (!sent) {
-      toast.error(
-        "You're not connected to campus right now.",
-        "Can't walk there",
-      );
-    }
-    return sent;
-  };
-
   // Wave, meetings and resources wait on their own flows.
   const resultActions: SearchResultActions = {
     onGoToPerson: (person) => walk({ type: "goTo", userId: person.id }),
+    onOpenPerson: (person) => router.push(deskRoute(person.id)),
     // useGoToSpace reports a refused or blocked walk when it ends.
     onGoToSpace: (space) => {
       if (goToSpace(space.id, space.name)) {

@@ -1,4 +1,3 @@
-export * from "./formatTime";
 export * from "./fromGoogleEvent";
 export * from "./getEventsForDay";
 export * from "./getTodayDate";

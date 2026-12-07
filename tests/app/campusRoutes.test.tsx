@@ -1,10 +1,16 @@
+import {
+  BroadcastHost,
+  SpaceCallProvider,
+  SpaceRoomHost,
+} from "@features/room";
 import type { ServerMessage } from "@shared/lib/ws";
 import { useWorldStore } from "@store/world";
 import { act, render, screen } from "@testing-library/react-native";
 import React from "react";
 
 import Spaces from "../../src/app/(app)/(tabs)/(campus)/spaces";
-import SpaceIndex from "../../src/app/(app)/space/[id]/index";
+import SpaceRoom from "../../src/app/(app)/space/[id]/index";
+import SpaceInfo from "../../src/app/(app)/space/[id]/info";
 
 const mockParams = { id: "library" };
 
@@ -17,12 +23,15 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
-// The space screen walks you there and asks to join over the world socket.
+const mockSend = jest.fn(() => true);
+
+// The room walks you there; the space page asks to join over the socket.
 jest.mock("@shared/hooks/useWs", () => ({
   useWs: () => ({
-    send: jest.fn(() => true),
+    status: "idle",
     subscribe: () => () => {},
-    status: "open",
+    send: mockSend,
+    rejoin: jest.fn(),
     socket: null,
   }),
 }));
@@ -46,6 +55,7 @@ describe("campus routes", () => {
   beforeEach(() => {
     useWorldStore.getState().reset();
     mockParams.id = "library";
+    mockSend.mockClear();
   });
 
   it("renders the spaces route", async () => {
@@ -55,27 +65,50 @@ describe("campus routes", () => {
     expect(screen.getByLabelText("Go back")).toBeTruthy();
   });
 
-  it("waits for the map before showing a space", async () => {
-    await render(<SpaceIndex />);
+  it("renders the space's room", async () => {
+    mockParams.id = "main-hallway";
+    await render(
+      <SpaceCallProvider>
+        <BroadcastHost>
+          <SpaceRoomHost>
+            <SpaceRoom />
+          </SpaceRoomHost>
+        </BroadcastHost>
+      </SpaceCallProvider>,
+    );
 
-    expect(screen.getByText("Campus is loading…")).toBeTruthy();
-    expect(screen.getByLabelText("Go back")).toBeTruthy();
+    expect(screen.queryByLabelText("Go back")).toBeNull();
+    // Not in the space yet: opening it walks you there before any call.
+    expect(screen.getByText("Walking to main-hallway…")).toBeTruthy();
+    expect(mockSend).toHaveBeenCalledWith({
+      type: "goToSpace",
+      spaceKey: "main-hallway",
+    });
   });
 
-  it("passes the space it names to the space screen", async () => {
-    await render(<SpaceIndex />);
-    await act(() => arrive());
+  describe("the space's page", () => {
+    it("waits for the map before showing a space", async () => {
+      await render(<SpaceInfo />);
 
-    expect(screen.getByText("Library")).toBeTruthy();
-  });
+      expect(screen.getByText("Campus is loading…")).toBeTruthy();
+      expect(screen.getByLabelText("Go back")).toBeTruthy();
+    });
 
-  it("says when the space isn't on the map", async () => {
-    mockParams.id = "gone";
-    await render(<SpaceIndex />);
-    await act(() => arrive());
+    it("passes the space it names to the space screen", async () => {
+      await render(<SpaceInfo />);
+      await act(() => arrive());
 
-    expect(
-      screen.getByText("This space isn't on the map any more."),
-    ).toBeTruthy();
+      expect(screen.getByText("Library")).toBeTruthy();
+    });
+
+    it("says when the space isn't on the map", async () => {
+      mockParams.id = "gone";
+      await render(<SpaceInfo />);
+      await act(() => arrive());
+
+      expect(
+        screen.getByText("This space isn't on the map any more."),
+      ).toBeTruthy();
+    });
   });
 });

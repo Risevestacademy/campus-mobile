@@ -108,7 +108,7 @@ export function LiveMeeting() {
           variant="secondary"
           onPress={() =>
             router.push({
-              pathname: "/(app)/space/[id]",
+              pathname: "/(app)/space/[id]/info",
               params: { id: room.spaceKey },
             })
           }

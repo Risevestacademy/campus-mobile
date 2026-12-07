@@ -1,5 +1,6 @@
 export * from "./AtomsPreview";
 export * from "./Avatar";
+export * from "./AvatarStatus";
 export * from "./Button";
 export * from "./Card";
 export * from "./Checkbox";
@@ -11,6 +12,7 @@ export * from "./Pill";
 export * from "./Row";
 export * from "./Spinner";
 export * from "./StatusDot";
+export * from "./Switch";
 export * from "./Text";
 export * from "./TextField";
 export * from "./Toast";

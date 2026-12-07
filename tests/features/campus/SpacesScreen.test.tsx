@@ -267,7 +267,7 @@ describe("SpacesScreen", () => {
     await fireEvent.press(screen.getByText("Library"));
 
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/(app)/space/[id]",
+      pathname: "/(app)/space/[id]/info",
       params: { id: "library" },
     });
   });

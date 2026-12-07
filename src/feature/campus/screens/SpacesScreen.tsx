@@ -41,7 +41,7 @@ export function SpacesScreen() {
 
   const openSpace = (space: Space) =>
     router.push({
-      pathname: "/(app)/space/[id]",
+      pathname: "/(app)/space/[id]/info",
       params: { id: space.key },
     });
 

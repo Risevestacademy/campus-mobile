@@ -12,6 +12,8 @@ type ProfileSeparatedCardProps = {
     subtitle?: string;
     onPress?: () => void;
     icon: LucideIcon;
+    /** Replaces the chevron, e.g. with a switch. */
+    suffix?: React.ReactNode;
   }[];
 };
 
@@ -42,10 +44,15 @@ export function ProfileSeparatedCard({ data }: ProfileSeparatedCardProps) {
                     </Text>
                   )}
                 </View>
-                <StyledChevronRight
-                  colorClassName="accent-text-muted"
-                  size={16}
-                />
+                {e.suffix ? (
+                  e.suffix
+                ) : (
+                  <StyledChevronRight
+                    testID="row-chevron"
+                    colorClassName="accent-text-muted"
+                    size={16}
+                  />
+                )}
               </Row>
             </Pressable>
           );

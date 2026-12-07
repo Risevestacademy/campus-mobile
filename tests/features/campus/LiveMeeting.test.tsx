@@ -108,7 +108,7 @@ describe("LiveMeeting", () => {
     await fireEvent.press(screen.getByText("Details"));
 
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/(app)/space/[id]",
+      pathname: "/(app)/space/[id]/info",
       params: { id: "classroom-a" },
     });
   });

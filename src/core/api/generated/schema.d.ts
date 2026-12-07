@@ -1473,30 +1473,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/v1/maps": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List the maps (admin only)
-     * @description Every map the database knows of, retired ones included, with the entry map first and the rest by key. Not paginated: a campus has a handful of maps.
-     *
-     *     `syncedVersion` is the Sanity version the last sync read, and `publishedVersion` the synced version when an admin last published. When they differ, the latest sync is not live yet. Compare `syncedVersion` with the manifest in Sanity to tell whether there is something newer to sync.
-     *
-     *     World loads the current map from Sanity when told, not `publishedVersion`: if Sanity changed between the sync and the publish, world serves the newer one.
-     */
-    get: operations["MapsController_list"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/v1/maps/sync": {
     parameters: {
       query?: never;
@@ -1547,8 +1523,6 @@ export interface paths {
      *     The row is locked, checked, given this moment as `publishedAt`, and an audit entry is written in the same transaction. Publishing again moves the timestamp and writes another entry.
      *
      *     After the commit, world is told the map’s key on the same channel a space edit uses. That is fire-and-forget: this route does not wait for world, and a failed notification is logged rather than failing the publish.
-     *
-     *     `publishedVersion` records the synced version at this moment. World loads whatever Sanity holds now, so sync and publish back to back.
      *
      *     Only the map people enter on can be published: world serves one map, and a different one would leave clients without a spawn. A retired map is refused for the same reason a retired space is.
      */
@@ -1622,7 +1596,7 @@ export interface paths {
      * List spaces (admin only)
      * @description Every live space, by name. Retired spaces are left out; GET /v1/spaces/{id} still reads one by id.
      *
-     *     `needsKind=true` narrows the list to spaces with no kind set: the queue of spaces the map drew and no admin has set up yet. `mapId` narrows it to the spaces of one map; an unknown id gives an empty page.
+     *     `needsKind=true` narrows the list to spaces with no kind set: the queue of spaces the map drew and no admin has set up yet.
      */
     get: operations["SpacesController_list"];
     put?: never;
@@ -1670,11 +1644,11 @@ export interface paths {
     };
     /**
      * List feedback (admin only)
-     * @description Everything members have sent, newest first, paginated. Filters are optional and combine with AND: `type`, `status`, `submittedBy` for everything one account has sent, and `reportedUserId` for reports naming one account. The filters only narrow: `reportedUserId` is combined with the hiding rule below, so an admin filtering their own id gets nothing.
+     * @description Everything members have sent, newest first, paginated. Filters are optional and combine with AND: `type`, `status`, and `submittedBy` for everything one account has sent.
      *
      *     Each row has who sent it and, for a report that names an account, who it names. The `details` are on the single read.
      *
-     *     A report that names the admin asking is left out, and not counted, with every filter.
+     *     A report that names the admin asking is left out, and not counted.
      */
     get: operations["FeedbackController_list"];
     put?: never;
@@ -1995,50 +1969,6 @@ export interface paths {
      *     Who is online now is not here: world answers that, at `GET /admin/online`, taking `cohortId` too. For a cohort that does not exist this route answers 404, while world, which does not know which cohorts exist, answers `{ "online": 0 }`.
      */
     get: operations["DashboardController_figures"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/cohorts/{cohortId}/reports/membership": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Membership report for a cohort (admin only)
-     * @description Every membership of the cohort, whole rather than paged: who, their role, track and student status, whether it counts now, when it began and ended, why an admin ended it, and when a guest’s visit runs out. `state` defaults to `all`, so people who left are in it; `state`, `role` and `trackId` filter as they do on the roster, in the roster’s order.
-     *
-     *     With `format=csv` the same rows come as a CSV download (`text/csv`, UTF-8 with a byte-order mark, snake_case headers, `Content-Disposition: attachment`), and the download is recorded in the audit log as `report_exported`. A text cell a spreadsheet would run as a formula starts with `'`.
-     */
-    get: operations["ReportsController_membership"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/cohorts/{cohortId}/reports/attendance": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Attendance report for a cohort (admin only)
-     * @description Per student, over the tallied classes that started in [`from`, `to`): classes expected at, present, partial, absent, how many statuses staff corrected, time in the call against the time there was, and the percentage the attendance reads give. Every student the cohort has had is a row, so one expected at nothing in the range shows with zeros and a null percentage. Anybody no longer a student who has rows keeps them. `state` defaults to `all`; `state` and `trackId` filter by the membership as it is now, as on the roster. Ordered by name.
-     *
-     *     With `format=csv` the same rows come as a CSV download (`text/csv`, UTF-8 with a byte-order mark, snake_case headers, `Content-Disposition: attachment`), and the download is recorded in the audit log as `report_exported`. A text cell a spreadsheet would run as a formula starts with `'`.
-     */
-    get: operations["ReportsController_attendance"];
     put?: never;
     post?: never;
     delete?: never;
@@ -4022,8 +3952,7 @@ export interface components {
       | "desk_freed"
       | "retention_swept"
       | "attendance_corrected"
-      | "comment_created"
-      | "report_exported";
+      | "comment_created";
     /** @enum {string} */
     AuditSubjectType:
       | "cohort_member"
@@ -4331,46 +4260,6 @@ export interface components {
        */
       percentage: number;
     };
-    MapResponseDto: {
-      /** Format: uuid */
-      id: string;
-      /**
-       * Format: date-time
-       * @description Null while the map is still published in Sanity.
-       */
-      retiredAt: string | null;
-      /**
-       * @description The Sanity version the last sync read. Null until a sync has run since
-       *     versions were recorded.
-       * @example 3f9c2a
-       */
-      syncedVersion: string | null;
-      /**
-       * Format: date-time
-       * @description When a sync first read `syncedVersion`.
-       */
-      syncedAt: string | null;
-      /**
-       * Format: date-time
-       * @description When an admin last published the map. Null if never.
-       */
-      publishedAt: string | null;
-      /**
-       * @description The synced version at the last publish. When it differs from
-       *     `syncedVersion`, the latest sync has not been published.
-       * @example 3f9c2a
-       */
-      publishedVersion: string | null;
-      /**
-       * @description The map's ID in Sanity.
-       * @example campus
-       */
-      key: string;
-      /** @example Campus */
-      name: string;
-      /** @description Whether this is the map people enter on: the only one that can be published. */
-      isEntry: boolean;
-    };
     /** @enum {string} */
     MapSyncOutcome:
       "created" | "restored" | "updated" | "unchanged" | "retired";
@@ -4481,12 +4370,6 @@ export interface components {
        * @description When this publish made it live.
        */
       publishedAt: string;
-      /**
-       * @description The synced version this publish recorded. Null when no sync has recorded
-       *     one yet.
-       * @example 3f9c2a
-       */
-      publishedVersion: string | null;
       /** @example 55555555-5555-4555-8555-555555555555 */
       id: string;
       /**
@@ -5201,146 +5084,6 @@ export interface components {
        * @example 7
        */
       pendingInvites: number;
-    };
-    /** @enum {string} */
-    ReportFormat: "json" | "csv";
-    MembershipReportRowDto: {
-      role: components["schemas"]["CohortRole"];
-      /** @description Students only; null for every other role. */
-      studentStatus: components["schemas"]["StudentStatus"] | null;
-      /** @description Whether the membership counts now, read against the clock. */
-      state: components["schemas"]["MembershipState"];
-      /** @description A suspended account keeps its place but cannot sign in. */
-      accountStatus: components["schemas"]["UserStatus"];
-      /**
-       * @description Why the membership was ended, when an admin wrote a reason.
-       * @example null
-       */
-      endReason: string | null;
-      /**
-       * Format: date-time
-       * @example 2026-09-22T12:00:00.000Z
-       */
-      joinedAt: string;
-      /** Format: date-time */
-      leftAt: string | null;
-      /**
-       * Format: date-time
-       * @description Guests only: when the visit ends.
-       */
-      accessExpiresAt: string | null;
-      /**
-       * @description The membership: one per person per cohort.
-       * @example 77777777-7777-4777-8777-777777777777
-       */
-      membershipId: string;
-      /** @example 22222222-2222-4222-8222-222222222222 */
-      userId: string;
-      /** @example ada@campus.local */
-      email: string;
-      /** @example Ada */
-      firstName: string | null;
-      /** @example Lovelace */
-      lastName: string | null;
-      /** @example Ada L. */
-      displayName: string | null;
-      /** @example SE */
-      trackCode: string | null;
-      /** @example Software Engineering */
-      trackName: string | null;
-    };
-    ReportCohortDto: {
-      /** @example 11111111-1111-4111-8111-111111111111 */
-      id: string;
-      /** @example C1 */
-      code: string;
-      /** @example Cohort 1 */
-      name: string;
-    };
-    MembershipReportDto: {
-      /** @description Staff, then students, then guests; by name within each. */
-      rows: components["schemas"]["MembershipReportRowDto"][];
-      cohort: components["schemas"]["ReportCohortDto"];
-      /**
-       * Format: date-time
-       * @example 2026-11-22T09:00:00.000Z
-       */
-      generatedAt: string;
-    };
-    AttendanceReportRowDto: {
-      role: components["schemas"]["CohortRole"];
-      /** @description Students only; null for every other role. */
-      studentStatus: components["schemas"]["StudentStatus"] | null;
-      /** @description Whether the membership counts now, read against the clock. */
-      state: components["schemas"]["MembershipState"];
-      /**
-       * @description presentSeconds as a share of possibleSeconds, rounded down, as the
-       *     attendance reads give it. Null with no classes.
-       * @example 75
-       */
-      percentage: number | null;
-      /**
-       * @description Tallied classes in the range this student was expected at.
-       * @example 12
-       */
-      classes: number;
-      /** @example 9 */
-      present: number;
-      /** @example 2 */
-      partial: number;
-      /** @example 1 */
-      absent: number;
-      /**
-       * @description How many of those statuses staff corrected.
-       * @example 1
-       */
-      corrected: number;
-      /**
-       * @description Time in the class's call across those classes, as measured.
-       * @example 32400
-       */
-      presentSeconds: number;
-      /**
-       * @description The length of those classes added up.
-       * @example 43200
-       */
-      possibleSeconds: number;
-      /**
-       * @description The membership: one per person per cohort.
-       * @example 77777777-7777-4777-8777-777777777777
-       */
-      membershipId: string;
-      /** @example 22222222-2222-4222-8222-222222222222 */
-      userId: string;
-      /** @example ada@campus.local */
-      email: string;
-      /** @example Ada */
-      firstName: string | null;
-      /** @example Lovelace */
-      lastName: string | null;
-      /** @example Ada L. */
-      displayName: string | null;
-      /** @example SE */
-      trackCode: string | null;
-      /** @example Software Engineering */
-      trackName: string | null;
-    };
-    AttendanceReportDto: {
-      /** @description By name. */
-      rows: components["schemas"]["AttendanceReportRowDto"][];
-      cohort: components["schemas"]["ReportCohortDto"];
-      /**
-       * Format: date-time
-       * @example 2026-11-22T09:00:00.000Z
-       */
-      generatedAt: string;
-      /**
-       * Format: date-time
-       * @description The range asked for; null for an end left open.
-       */
-      from: string | null;
-      /** Format: date-time */
-      to: string | null;
     };
   };
   responses: never;
@@ -9673,43 +9416,6 @@ export interface operations {
       };
     };
   };
-  MapsController_list: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MapResponseDto"][];
-        };
-      };
-      /** @description No usable session: none sent, unparseable, expired, provisional, or its account is gone or suspended. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description Signed in, but not an admin. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-    };
-  };
   MapsController_sync: {
     parameters: {
       query?: {
@@ -10049,8 +9755,6 @@ export interface operations {
         page?: number;
         /** @description Number of items per page. */
         perPage?: number;
-        /** @description Only the spaces of this map. */
-        mapId?: string;
         /**
          * @description Only live spaces with no kind set: the queue of spaces waiting to be set
          *     up.
@@ -10072,7 +9776,7 @@ export interface operations {
           "application/json": components["schemas"]["PaginatedSpaceResponseDto"];
         };
       };
-      /** @description A page, `needsKind` or `mapId` is malformed. */
+      /** @description A page or `needsKind` is malformed. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -10237,8 +9941,6 @@ export interface operations {
         perPage?: number;
         type?: components["schemas"]["FeedbackType"];
         status?: components["schemas"]["FeedbackStatus"];
-        /** @description Only reports naming this account. The filter only narrows; an admin filtering their own id gets nothing. */
-        reportedUserId?: string;
         /** @description Everything this account has sent. */
         submittedBy?: string;
       };
@@ -11293,155 +10995,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-    };
-  };
-  ReportsController_membership: {
-    parameters: {
-      query?: {
-        format?: components["schemas"]["ReportFormat"];
-        /**
-         * @description `all` (the default) for everybody who has held a place, `live` for the
-         *     people in the cohort now, `ended` for those whose membership ended. The
-         *     same rule as the roster.
-         */
-        state?: components["schemas"]["RosterScope"];
-        role?: components["schemas"]["CohortRole"];
-        /** @description Members on this catalogue track, as on the roster. */
-        trackId?: string;
-      };
-      header?: never;
-      path: {
-        cohortId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MembershipReportDto"];
-          "text/csv": components["schemas"]["MembershipReportDto"];
-        };
-      };
-      /** @description A filter or `format` is not one this route knows. */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description No usable session: none sent, unparseable, expired, provisional, or its account is gone or suspended. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description Signed in, but not an admin. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description No cohort has that id. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-    };
-  };
-  ReportsController_attendance: {
-    parameters: {
-      query?: {
-        format?: components["schemas"]["ReportFormat"];
-        /**
-         * @description `all` (the default) for everybody who has held a place, `live` for the
-         *     people in the cohort now, `ended` for those whose membership ended. The
-         *     same rule as the roster.
-         */
-        state?: components["schemas"]["RosterScope"];
-        /** @description Classes starting at or after this instant. */
-        from?: string;
-        /** @description Classes starting before this instant. */
-        to?: string;
-        /** @description Members on this catalogue track, as on the roster. */
-        trackId?: string;
-      };
-      header?: never;
-      path: {
-        cohortId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AttendanceReportDto"];
-          "text/csv": components["schemas"]["AttendanceReportDto"];
-        };
-      };
-      /** @description A filter or `format` is not one this route knows, or `from` is not before `to`. */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description No usable session: none sent, unparseable, expired, provisional, or its account is gone or suspended. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description Signed in, but not an admin. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
-        };
-      };
-      /** @description No cohort has that id. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ApiErrorResponseDto"];
-          "text/csv": components["schemas"]["ApiErrorResponseDto"];
         };
       };
     };

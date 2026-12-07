@@ -1,6 +1,7 @@
 export * from "./useAskToJoin";
 export * from "./useCampusSearch";
 export * from "./useCampusSpaces";
+export * from "./useCohortPeople";
 export * from "./useCollapsingHeader";
 export * from "./useCurrentCall";
 export * from "./useDeskPreview";
