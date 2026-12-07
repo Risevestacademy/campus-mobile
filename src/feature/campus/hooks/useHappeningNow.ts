@@ -57,19 +57,32 @@ function joinTarget(
 }
 
 /**
- * The current time, moved on once a minute and whenever the app comes back to
+ * The current time, moved on at the start of each minute and whenever the app comes back to
  * the foreground, since timers don't run in the background.
  */
 export function useMinuteClock() {
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const timer = setInterval(tick, MINUTE);
+    let timer: ReturnType<typeof setTimeout>;
+    // On the minute, so a meeting starting at 10:00 is live at 10:00.
+    const tickOnTheMinute = () => {
+      timer = setTimeout(
+        () => {
+          setNow(Date.now());
+          tickOnTheMinute();
+        },
+        MINUTE - (Date.now() % MINUTE),
+      );
+    };
+    tickOnTheMinute();
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") tick();
+      if (state !== "active") return;
+      setNow(Date.now());
+      clearTimeout(timer);
+      tickOnTheMinute();
     });
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       appState.remove();
     };
   }, []);

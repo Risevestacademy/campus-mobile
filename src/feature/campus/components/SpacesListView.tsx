@@ -151,7 +151,7 @@ export function SpacesListView({
         <Row>
           <StyledDoorClosed colorClassName="accent-text-muted" size={14} />
           <Text variant="caption" color="muted">
-            Tap a free room to start or schedule a meeting
+            Tap a space to see who&apos;s there and walk over
           </Text>
         </Row>
       }
