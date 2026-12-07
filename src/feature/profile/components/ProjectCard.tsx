@@ -1,6 +1,5 @@
 import { Card, Row, Text } from "@shared/components/atoms";
 import { capitalize } from "@shared/helpers";
-import type { Project, ProjectLinkType } from "@shared/types";
 import { cn } from "@shared/utils/style";
 import {
   ChevronRight,
@@ -14,6 +13,8 @@ import {
 import { ComponentProps } from "react";
 import { View } from "react-native";
 import { withUniwind } from "uniwind";
+
+import type { Project, ProjectLinkType } from "../types";
 
 const StyledPenTool = withUniwind(PenTool);
 const StyledCode = withUniwind(Code);

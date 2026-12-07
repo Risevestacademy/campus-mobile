@@ -1,5 +1,5 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { BottomSheet, LinkToIcon } from "@shared/components";
+import { BottomSheet } from "@shared/components";
 import { Button, Row, Text, TextField } from "@shared/components/atoms";
 import { capitalize } from "@shared/helpers";
 import { cn } from "@shared/utils/style";
@@ -8,6 +8,7 @@ import { Pressable, View } from "react-native";
 
 import { linkTypeOf, toProjectLink } from "../store";
 import type { ProjectLink, ProjectLinkType } from "../types";
+import { LinkToIcon } from "./ProjectCard";
 
 export const LINK_TYPES: ProjectLinkType[] = ["design", "repo", "demo", "docs"];
 

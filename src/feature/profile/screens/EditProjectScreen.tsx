@@ -1,5 +1,4 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { LinkToIcon } from "@shared/components";
 import {
   Button,
   Card,
@@ -17,7 +16,7 @@ import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { withUniwind } from "uniwind";
 
-import { AddLinkSheet, HeaderWithBack } from "../components";
+import { AddLinkSheet, HeaderWithBack, LinkToIcon } from "../components";
 import { useProject, useProjectsStore } from "../store";
 import type { Project, ProjectLink } from "../types";
 

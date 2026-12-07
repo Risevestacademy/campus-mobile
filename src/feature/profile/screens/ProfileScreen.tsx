@@ -1,5 +1,4 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { ProjectCard } from "@shared/components";
 import { Button, Dialog, Text } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { deskRoute } from "@shared/helpers";
@@ -27,6 +26,7 @@ import {
   DefaultHeader,
   NewFeedbackBottomSheet,
   ProfileSeparatedCard,
+  ProjectCard,
 } from "../components";
 import { useProjectsStore } from "../store";
 

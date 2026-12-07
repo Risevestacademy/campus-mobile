@@ -1,5 +1,5 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { BottomSheet, ProjectCard, Skeleton } from "@shared/components";
+import { BottomSheet, Skeleton } from "@shared/components";
 import {
   Avatar,
   AvatarStatus,
@@ -11,7 +11,6 @@ import { capitalize, getInitials } from "@shared/helpers";
 import { useMe } from "@shared/hooks/useMe";
 import { useMemberProfile } from "@shared/hooks/useMemberProfile";
 import type { Status } from "@shared/lib/generated/world-protocol";
-import type { Project } from "@shared/types";
 import { cn } from "@shared/utils/style";
 import { Armchair, Hand, MessageCircle, Navigation } from "lucide-react-native";
 import React from "react";
@@ -33,8 +32,6 @@ type PersonSheetProps = {
   /** Only while they're on campus and this device stands for you. */
   canGoTo: boolean;
   onViewDesk: () => void;
-  /** The project pinned to their desk, when there's one to show. */
-  pinnedProject?: Project;
 };
 
 /**
@@ -42,10 +39,7 @@ type PersonSheetProps = {
  * what they're about, and a way to walk over or open their desk.
  */
 export const PersonSheet = React.forwardRef<BottomSheetModal, PersonSheetProps>(
-  (
-    { userId, status, location, onGoTo, canGoTo, onViewDesk, pinnedProject },
-    ref,
-  ) => {
+  ({ userId, status, location, onGoTo, canGoTo, onViewDesk }, ref) => {
     const { data, isLoading, error } = useMemberProfile(userId ?? undefined);
     const { data: me } = useMe();
 
@@ -151,13 +145,10 @@ export const PersonSheet = React.forwardRef<BottomSheetModal, PersonSheetProps>(
           <Text variant="overline" color="secondary">
             Pinned to their desk
           </Text>
-          {pinnedProject ? (
-            <ProjectCard project={pinnedProject} />
-          ) : (
-            <Text variant="caption" color="secondary">
-              Nothing pinned yet.
-            </Text>
-          )}
+          {/* The API can't say what others have pinned yet. */}
+          <Text variant="caption" color="secondary">
+            Nothing pinned yet.
+          </Text>
         </View>
       </BottomSheet>
     );

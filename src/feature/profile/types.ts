@@ -17,4 +17,19 @@ export type ProfileFields = {
 
 export type ProfileField = keyof ProfileFields;
 
-export type { Project, ProjectLink, ProjectLinkType } from "@shared/types";
+export type ProjectLinkType = "design" | "repo" | "demo" | "docs";
+
+export type ProjectLink = {
+  link: string;
+  type: ProjectLinkType;
+};
+
+/** Something you're working on, and maybe pinned to your desk. */
+export type Project = {
+  id: string;
+  title: string;
+  description: string;
+  statusText: string;
+  links: ProjectLink[];
+  isPinned: boolean;
+};

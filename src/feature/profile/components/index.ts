@@ -7,3 +7,4 @@ export * from "./DeskSettings";
 export * from "./NewFeedbackBottomSheet";
 export * from "./ProfileHeader";
 export * from "./ProfileSeperatedCard";
+export * from "./ProjectCard";
