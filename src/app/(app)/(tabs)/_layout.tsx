@@ -14,6 +14,7 @@ import {
 import React from "react";
 import { ColorValue, StyleSheet, View } from "react-native";
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -22,6 +23,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useCSSVariable, useResolveClassNames } from "uniwind";
 
+/** How far each side of the pill travels: the icon's px-4 padding. */
+const PILL_GROWTH = 16;
 /** How far a tab shrinks under your finger. */
 const PRESSED_SCALE = 0.92;
 /** Settles with one small overshoot (damping ratio about 0.8). */
@@ -43,22 +46,32 @@ function AnimatedTabIcon({
 
   React.useEffect(() => {
     const target = focused ? 1 : 0;
-    pill.set(reduceMotion ? target : withTiming(target, { duration: 250 }));
+    pill.set(
+      reduceMotion
+        ? target
+        : withTiming(target, {
+            duration: 280,
+            easing: Easing.out(Easing.cubic),
+          }),
+    );
   }, [focused, pill, reduceMotion]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: pill.get(),
-    transform: [{ scaleX: 0.3 + 0.7 * pill.get() }],
-  }));
+  // The pill opens sideways from behind the icon: its edges move out, so the
+  // round ends stay round (scaleX would squash them), and it is solid within
+  // the first third so the stretch is what you see.
+  const pillStyle = useAnimatedStyle(() => {
+    const inset = (1 - pill.get()) * PILL_GROWTH;
+    return {
+      left: inset,
+      right: inset,
+      opacity: Math.min(1, pill.get() * 3),
+    };
+  });
 
   return (
     <View className="mb-1 items-center justify-center px-4 py-0.5">
       <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: pillBg, borderRadius: 999 },
-          pillStyle,
-        ]}
+        style={[styles.pill, { backgroundColor: pillBg }, pillStyle]}
       />
       <IconComponent color={color as string} size={22} />
     </View>
@@ -103,6 +116,7 @@ function TabButton(props: React.ComponentProps<typeof PlatformPressable>) {
 
 const styles = StyleSheet.create({
   tabButton: { flex: 1 },
+  pill: { position: "absolute", top: 0, bottom: 0, borderRadius: 999 },
 });
 
 function tabIcon(IconComponent: LucideIcon) {
