@@ -1,12 +1,20 @@
 import AccountVerifiedScreen from "@features/auth/screens/AccountVerifiedScreen";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { useSessionStore } from "@store/session";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import React from "react";
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
     push: mockPush,
+    replace: mockReplace,
   }),
 }));
 
@@ -24,19 +32,24 @@ describe("AccountVerifiedScreen", () => {
     expect(screen.getByText("View your profile")).toBeTruthy();
   });
 
-  it("navigates to Campus tabs when Go to Campus is pressed", async () => {
+  it("finishes onboarding and opens Campus when Go to Campus is pressed", async () => {
+    useSessionStore.setState({ onboarding: true });
     await render(<AccountVerifiedScreen />);
 
     await fireEvent.press(screen.getByText("Go to Campus"));
 
-    expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/(campus)");
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)/(campus)");
+    });
+    expect(useSessionStore.getState().onboarding).toBe(false);
   });
 
-  it("navigates to SetupProfile when View your profile is pressed", async () => {
+  it("does nothing yet when View your profile is pressed", async () => {
     await render(<AccountVerifiedScreen />);
 
     await fireEvent.press(screen.getByText("View your profile"));
 
-    expect(mockPush).toHaveBeenCalledWith("/(auth)/SetupProfile");
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });
