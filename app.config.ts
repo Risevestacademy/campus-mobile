@@ -81,7 +81,8 @@ function readWorldUrl(environment = process.env): string {
   return url.toString();
 }
 
-// The origin the app presents to world, which admits only its own web app.
+// The web app this build pairs with: the origin it presents to world (which
+// admits only its own web app) and the host its invitation links open on.
 // Defaults to the web app for APP_ENV; set WEB_ORIGIN when the build talks to
 // another environment's servers (staging builds use the dev servers for now).
 function readWebOrigin(
@@ -143,7 +144,9 @@ function loadEnv() {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const appConfig = loadEnv();
   const suffix = appConfig.env === "production" ? "" : `.${appConfig.env}`;
-  const host = HOSTS[appConfig.env];
+  // Invitation links open the app on the web app it pairs with, which is
+  // also where that site's assetlinks.json vouches for this build.
+  const host = new URL(appConfig.webOrigin).host;
 
   return {
     ...config,
