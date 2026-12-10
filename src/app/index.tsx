@@ -11,7 +11,7 @@ export default function Index() {
       return <Redirect href="/(auth)/CreatePassword" />;
     }
     if (onboarding) {
-      return <Redirect href="/(auth)/SetupProfile" />;
+      return <Redirect href="/(auth)/AccountVerified" />;
     }
     return <Redirect href="/(app)/(tabs)/(campus)" />;
   }

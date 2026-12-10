@@ -44,11 +44,12 @@ describe("AccountVerifiedScreen", () => {
     expect(useSessionStore.getState().onboarding).toBe(false);
   });
 
-  it("navigates to SetupProfile when View your profile is pressed", async () => {
+  it("does nothing yet when View your profile is pressed", async () => {
     await render(<AccountVerifiedScreen />);
 
     await fireEvent.press(screen.getByText("View your profile"));
 
-    expect(mockPush).toHaveBeenCalledWith("/(auth)/SetupProfile");
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

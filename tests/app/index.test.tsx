@@ -38,7 +38,7 @@ describe("Index", () => {
     expect(screen.getByText("redirect:/(auth)/CreatePassword")).toBeTruthy();
   });
 
-  it("resumes onboarding at SetupProfile after the invite was accepted", async () => {
+  it("resumes onboarding at AccountVerified after the invite was accepted", async () => {
     useSessionStore.setState({
       status: "authenticated",
       hasInvite: false,
@@ -46,7 +46,7 @@ describe("Index", () => {
     });
     await render(<Index />);
 
-    expect(screen.getByText("redirect:/(auth)/SetupProfile")).toBeTruthy();
+    expect(screen.getByText("redirect:/(auth)/AccountVerified")).toBeTruthy();
   });
 
   it("redirects to SignIn while status is loading so the loader mounts", async () => {

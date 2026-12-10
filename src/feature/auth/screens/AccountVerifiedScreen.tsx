@@ -52,7 +52,7 @@ export default function AccountVerifiedScreen() {
           variant="secondary"
           className="border-border-focus"
           labelClassName="text-text-brand"
-          onPress={() => router.push("/(auth)/SetupProfile")}
+          // Onboarding ends here for now; the profile step is not in the flow.
         />
       </View>
     </SafeArea>
