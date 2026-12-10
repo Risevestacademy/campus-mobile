@@ -23,6 +23,9 @@ function isAllowedProtocol(url: URL): boolean {
   return isHttps || isRailwayPrivateHttp;
 }
 
+const INVALID_WEB_ORIGIN_MESSAGE =
+  "WEB_ORIGIN must be an HTTPS origin, such as https://dev.campusbyrise.com.";
+
 function parseApiOrigin(value: string): URL {
   let url: URL;
 
@@ -78,6 +81,42 @@ function readWorldUrl(environment = process.env): string {
   return url.toString();
 }
 
+// The web app this build pairs with: the origin it presents to world (which
+// admits only its own web app) and the host its invitation links open on.
+// Defaults to the web app for APP_ENV; set WEB_ORIGIN when the build talks to
+// another environment's servers (staging builds use the dev servers for now).
+function readWebOrigin(
+  appEnv: keyof typeof HOSTS,
+  environment = process.env,
+): string {
+  const configured = environment.WEB_ORIGIN?.trim();
+
+  if (!configured) {
+    return `https://${HOSTS[appEnv]}`;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(configured);
+  } catch {
+    throw new Error(INVALID_WEB_ORIGIN_MESSAGE);
+  }
+
+  const isOrigin =
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    url.pathname === "/" &&
+    !url.search &&
+    !url.hash;
+
+  if (!isOrigin) {
+    throw new Error(INVALID_WEB_ORIGIN_MESSAGE);
+  }
+
+  return url.origin;
+}
+
 function loadEnv() {
   const appEnv = process.env.APP_ENV;
 
@@ -95,7 +134,7 @@ function loadEnv() {
     env: appEnv as "development" | "staging" | "production",
     apiBaseUrl: readApiBaseUrl(),
     worldUrl: readWorldUrl(),
-    webOrigin: `https://${HOSTS[appEnv as keyof typeof HOSTS]}`,
+    webOrigin: readWebOrigin(appEnv as keyof typeof HOSTS),
     googleIosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME,
     googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
     googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
@@ -105,7 +144,9 @@ function loadEnv() {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const appConfig = loadEnv();
   const suffix = appConfig.env === "production" ? "" : `.${appConfig.env}`;
-  const host = HOSTS[appConfig.env];
+  // Invitation links open the app on the web app it pairs with, which is
+  // also where that site's assetlinks.json vouches for this build.
+  const host = new URL(appConfig.webOrigin).host;
 
   return {
     ...config,
