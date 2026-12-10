@@ -2,6 +2,7 @@ export * from "./AroundYou";
 export * from "./CampusHeader";
 export * from "./LiveMeeting";
 export * from "./MyDeskShortcut";
+export * from "./NoCohort";
 export * from "./SearchBar";
 export * from "./SearchFilters";
 export * from "./SearchHome";

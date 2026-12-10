@@ -1,5 +1,6 @@
 import { useAvailability } from "@core/realtime";
 import SafeArea from "@shared/components/safearea/SafeArea";
+import { useCampusCohort } from "@shared/hooks/useCampusCohort";
 import { useCampusCount, useMySpace, useWorldReady } from "@store/world";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -10,6 +11,7 @@ import {
   HappeningAroundYou,
   LiveMeeting,
   MyDeskShortcut,
+  NoCohort,
   Spaces,
 } from "../components";
 import { useCollapsingHeader } from "../hooks";
@@ -20,6 +22,12 @@ export function CampusScreen() {
   const spaceKey = useMySpace();
   const { status, until, setStatus } = useAvailability();
   const header = useCollapsingHeader();
+  const campus = useCampusCohort();
+
+  // No cohort, no socket: world admits a socket only into a cohort.
+  if (!campus.loading && campus.cohortId === null) {
+    return <NoCohort isAdmin={campus.isAdmin} />;
+  }
 
   const noOfParticipants = ready ? userCount : undefined;
   const location = ready ? spaceKey : undefined;
