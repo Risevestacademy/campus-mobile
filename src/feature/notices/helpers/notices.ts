@@ -1,6 +1,36 @@
+import type { NoticeDto } from "@services/notices";
+
 import type { Notice, NoticeFilter } from "../types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const SCOPE_LABEL: Record<NoticeDto["scope"], string> = {
+  campus: "Campus",
+  cohort: "Your cohort",
+  "cohort-track": "Your track",
+  "mentorship-group": "Your mentorship group",
+};
+
+/**
+ * A notice from the API, in the shape the wall shows. The API has no kind or
+ * dates beyond when it was posted, so every notice is an announcement that
+ * doesn't expire, and "new" means posted in the last day.
+ */
+export function toNotice(dto: NoticeDto, now = new Date()): Notice {
+  const firstLine = dto.body.split("\n").find((line) => line.trim()) ?? "";
+
+  return {
+    id: dto.id,
+    kind: "announcement",
+    title: dto.title,
+    subtitle: firstLine.trim()
+      ? `${SCOPE_LABEL[dto.scope]} · ${firstLine.trim()}`
+      : SCOPE_LABEL[dto.scope],
+    pinned: dto.pinned,
+    isNew: now.getTime() - new Date(dto.createdAt).getTime() < DAY_MS,
+    postedAt: dto.createdAt,
+  };
+}
 
 export function isExpired(notice: Notice, now = new Date()) {
   const end = notice.endsAt ?? notice.dueAt ?? notice.startsAt;
