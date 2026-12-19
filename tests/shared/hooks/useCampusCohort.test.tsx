@@ -6,7 +6,7 @@ import {
 import { useMe } from "@shared/hooks/useMe";
 import { useSessionStore } from "@store/session";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 jest.mock("@shared/hooks/useMe", () => ({ useMe: jest.fn() }));
@@ -83,11 +83,14 @@ test("a member enters their own cohort without listing cohorts", async () => {
 
   const { result } = await renderHook(() => useCampusCohort(), { wrapper });
 
-  expect(result.current).toEqual({
-    cohortId: "mine",
-    isAdmin: false,
-    loading: false,
-  });
+  expect(result.current).toEqual(
+    expect.objectContaining({
+      cohortId: "mine",
+      isAdmin: false,
+      loading: false,
+      failed: false,
+    }),
+  );
   expect(list).not.toHaveBeenCalled();
 });
 
@@ -101,11 +104,14 @@ test("an admin with no cohort enters the newest active one", async () => {
   const { result } = await renderHook(() => useCampusCohort(), { wrapper });
 
   await waitFor(() => expect(result.current.cohortId).toBe("now"));
-  expect(result.current).toEqual({
-    cohortId: "now",
-    isAdmin: true,
-    loading: false,
-  });
+  expect(result.current).toEqual(
+    expect.objectContaining({
+      cohortId: "now",
+      isAdmin: true,
+      loading: false,
+      failed: false,
+    }),
+  );
 });
 
 test("a member in no cohort has none, and cohorts aren't listed", async () => {
@@ -113,10 +119,54 @@ test("a member in no cohort has none, and cohorts aren't listed", async () => {
 
   const { result } = await renderHook(() => useCampusCohort(), { wrapper });
 
-  expect(result.current).toEqual({
-    cohortId: null,
-    isAdmin: false,
-    loading: false,
+  expect(result.current).toEqual(
+    expect.objectContaining({
+      cohortId: null,
+      isAdmin: false,
+      loading: false,
+      failed: false,
+    }),
+  );
+  expect(list).not.toHaveBeenCalled();
+});
+
+test("an admin whose cohort list fails is told so, not that none exist", async () => {
+  signedInAs("admin", null);
+  list.mockRejectedValueOnce(new Error("offline"));
+
+  const { result } = await renderHook(() => useCampusCohort(), { wrapper });
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current).toEqual(
+    expect.objectContaining({ cohortId: null, isAdmin: true, loading: false }),
+  );
+
+  list.mockResolvedValue({
+    items: [cohort("now", "active")],
+    meta: { page: 1, perPage: 100, total: 1, totalPages: 1 },
   });
+  await act(async () => result.current.retry());
+
+  await waitFor(() => expect(result.current.cohortId).toBe("now"));
+  expect(result.current.failed).toBe(false);
+});
+
+test("a failed profile load is a failure, not a member without a cohort", async () => {
+  const refetch = jest.fn();
+  mockUseMe.mockReturnValue({
+    data: undefined,
+    isPending: false,
+    isError: true,
+    isRefetching: false,
+    refetch,
+  } as unknown as ReturnType<typeof useMe>);
+
+  const { result } = await renderHook(() => useCampusCohort(), { wrapper });
+
+  expect(result.current).toEqual(
+    expect.objectContaining({ cohortId: null, loading: false, failed: true }),
+  );
+  result.current.retry();
+  expect(refetch).toHaveBeenCalledTimes(1);
   expect(list).not.toHaveBeenCalled();
 });

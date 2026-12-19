@@ -4,7 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useMe } from "./useMe";
 
+type SignedInUser = NonNullable<
+  NonNullable<ReturnType<typeof useMe>["data"]>["user"]
+>;
+type SystemRole = SignedInUser["systemRole"];
+
+const cohortKeys = { all: ["cohorts", "all"] as const };
+
 const STATUS_ORDER: CohortDto["status"][] = ["active", "upcoming", "completed"];
+
+/** Admins and super admins: world admits them into any cohort. */
+function hasAdminPowers(role: SystemRole | undefined): boolean {
+  return role === "admin" || role === "super_admin";
+}
 
 /** The cohort an admin enters: the newest active one, else the newest. */
 export function pickAdminCohort(cohorts: CohortDto[]): CohortDto | null {
@@ -19,19 +31,20 @@ export function pickAdminCohort(cohorts: CohortDto[]): CohortDto | null {
  * The cohort campus opens in. A member enters their own cohort. Admins belong
  * to none, but campus is theirs too, so they enter one picked from every
  * cohort. `loading` is true until that's known; `cohortId` is null when there
- * is no cohort to enter.
+ * is no cohort to enter. `failed` means it couldn't be found out, which is not
+ * the same as having no cohort.
  */
 export function useCampusCohort() {
   const signedIn = useSessionStore((state) => state.status === "authenticated");
-  const { data: me, isPending: meLoading } = useMe({ enabled: signedIn });
+  const meQuery = useMe({ enabled: signedIn });
+  const me = meQuery.data;
 
-  const role = me?.user?.systemRole;
-  const isAdmin = role !== undefined && role !== "user";
+  const isAdmin = hasAdminPowers(me?.user?.systemRole);
   const ownCohortId = me?.membership?.cohortId ?? null;
   const needsAdminCohort = signedIn && isAdmin && ownCohortId === null;
 
   const adminCohorts = useQuery({
-    queryKey: ["cohorts", "all"],
+    queryKey: cohortKeys.all,
     queryFn: () => CohortsService.list(),
     enabled: needsAdminCohort,
     select: (page) => pickAdminCohort(page.items),
@@ -39,8 +52,18 @@ export function useCampusCohort() {
 
   const cohortId =
     ownCohortId ?? (needsAdminCohort ? (adminCohorts.data?.id ?? null) : null);
+  const failed =
+    signedIn && (meQuery.isError || (needsAdminCohort && adminCohorts.isError));
   const loading =
-    signedIn && (meLoading || (needsAdminCohort && adminCohorts.isPending));
+    signedIn &&
+    !failed &&
+    (meQuery.isPending || (needsAdminCohort && adminCohorts.isPending));
 
-  return { cohortId, isAdmin, loading };
+  const retry = () => {
+    if (meQuery.isError) void meQuery.refetch();
+    if (adminCohorts.isError) void adminCohorts.refetch();
+  };
+  const retrying = meQuery.isRefetching || adminCohorts.isRefetching;
+
+  return { cohortId, isAdmin, loading, failed, retry, retrying };
 }

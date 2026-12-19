@@ -8,6 +8,7 @@ import Animated from "react-native-reanimated";
 import {
   CampusHeaderBar,
   CampusHeaderHero,
+  CampusLoadError,
   HappeningAroundYou,
   LiveMeeting,
   MyDeskShortcut,
@@ -23,6 +24,12 @@ export function CampusScreen() {
   const { status, until, setStatus } = useAvailability();
   const header = useCollapsingHeader();
   const campus = useCampusCohort();
+
+  if (campus.failed) {
+    return (
+      <CampusLoadError onRetry={campus.retry} isRetrying={campus.retrying} />
+    );
+  }
 
   // No cohort, no socket: world admits a socket only into a cohort.
   if (!campus.loading && campus.cohortId === null) {
