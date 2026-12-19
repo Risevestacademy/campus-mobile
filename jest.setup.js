@@ -21,6 +21,7 @@ jest.mock("react-native-reanimated", () => {
   mock.ReduceMotion = { System: "system", Always: "always", Never: "never" };
   // Missing from the library's mock.
   mock.useReducedMotion = jest.fn(() => false);
+  mock.cubicBezier = (x1, y1, x2, y2) => ({ x1, y1, x2, y2 });
   return mock;
 });
 
