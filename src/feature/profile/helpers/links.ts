@@ -49,7 +49,8 @@ export function linkTypeOf(address: string): ProjectLinkType {
 }
 
 function withScheme(text: string) {
-  return /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
+  // A colon followed by a digit is a port (myapp.com:8080), not a scheme.
+  return /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`;
 }
 
 /**

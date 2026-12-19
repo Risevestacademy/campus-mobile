@@ -30,6 +30,7 @@ describe("toProjectLink", () => {
   it.each([
     [" github.com/ada/gc ", "https://github.com/ada/gc"],
     ["http://site.dev", "http://site.dev"],
+    ["myapp.com:8080/app", "https://myapp.com:8080/app"],
     [
       "https://my-site.co.uk:8080/a?b=c#d",
       "https://my-site.co.uk:8080/a?b=c#d",
