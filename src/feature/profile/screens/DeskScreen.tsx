@@ -2,6 +2,7 @@ import { Skeleton } from "@shared/components";
 import { Card, Row, Text, toast } from "@shared/components/atoms";
 import SafeArea from "@shared/components/safearea/SafeArea";
 import { useMe } from "@shared/hooks/useMe";
+import { useMemberProfile } from "@shared/hooks/useMemberProfile";
 import { useWalk } from "@shared/hooks/useWalk";
 import { useIsWatching, useSpaceOf } from "@store/world";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,7 +14,6 @@ import {
   DeskHeader,
   DeskSettings,
 } from "../components";
-import { useGetMemberProfile } from "../hooks";
 
 export function DeskScreen() {
   const { userId } = useLocalSearchParams<{ userId?: string }>();
@@ -26,7 +26,7 @@ export function DeskScreen() {
     error,
     refetch,
     isRefetching,
-  } = useGetMemberProfile(profileId);
+  } = useMemberProfile(profileId);
   const isLoading = isMeLoading || isProfileLoading;
 
   // Until you're known, a desk opened by id could still turn out to be yours.

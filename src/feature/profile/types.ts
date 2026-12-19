@@ -1,5 +1,7 @@
 import { components } from "@core/api/generated/schema";
 
+import type { ProjectLinkType } from "./helpers/links";
+
 export type ProfileSchema = components["schemas"]["OwnProfileDto"];
 
 export type MemberProfileSchema = components["schemas"]["ProfileCardDto"];
@@ -17,14 +19,16 @@ export type ProfileFields = {
 
 export type ProfileField = keyof ProfileFields;
 
-export type ProjectLinkType = "design" | "repo" | "demo" | "docs";
+export type { ProjectLinkType };
 
 export type ProjectLink = {
   link: string;
   type: ProjectLinkType;
 };
 
+/** Something you're working on, and maybe pinned to your desk. */
 export type Project = {
+  id: string;
   title: string;
   description: string;
   statusText: string;

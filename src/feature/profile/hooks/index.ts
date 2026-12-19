@@ -3,17 +3,13 @@ import { FeedbackService } from "@services/feedback";
 import { ProfileService } from "@services/profile";
 import { isUploadError, shouldUploadAgain } from "@services/uploads";
 import { toast } from "@shared/components/atoms";
+import { memberProfileKeys } from "@shared/hooks/useMemberProfile";
 import { type PickedFile, useUpload } from "@shared/hooks/useUpload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
 
 export * from "./useFeedbackAttachments";
-
-const memberProfileKeys = {
-  all: ["profile/member"] as const,
-  detail: (id: string | undefined) => [...memberProfileKeys.all, id] as const,
-};
 
 export function useProfile() {
   const { data, isLoading, refetch, isRefetching, error } = useQuery({
@@ -78,7 +74,7 @@ export function useChangeAvatar() {
       // The header and desks show it too.
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ["me"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile/member"] }),
+        queryClient.invalidateQueries({ queryKey: memberProfileKeys.all }),
       ]);
     },
   });
@@ -120,15 +116,4 @@ export function useChangeAvatar() {
   };
 
   return { change, isChanging: isPending, preview, progress };
-}
-
-/** Waits while `id` is unknown, e.g. until the signed-in user loads. */
-export function useGetMemberProfile(id: string | undefined) {
-  const { isLoading, data, refetch, isRefetching, error } = useQuery({
-    queryKey: memberProfileKeys.detail(id),
-    queryFn: () => ProfileService.viewMemberProfile(id!),
-    enabled: Boolean(id),
-  });
-
-  return { isLoading, data, refetch, isRefetching, error };
 }
