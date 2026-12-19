@@ -1,15 +1,22 @@
 import { Text } from "@shared/components/atoms";
 import { Pin } from "lucide-react-native";
 import { View } from "react-native";
+import { withUniwind } from "uniwind";
 
 import type { Notice } from "../types";
+
+const StyledPin = withUniwind(Pin);
 
 /** A pinned announcement: laid out like the pinned event card. */
 export function PinnedNoticeCard({ notice }: { notice: Notice }) {
   return (
     <View className="flex-row items-center gap-4 rounded-xl bg-bg-tint-lemon p-4">
-      <View className="size-13 items-center justify-center rounded-xl bg-lemon-400">
-        <Pin width={22} height={22} color="#372C06" />
+      <View className="size-13 items-center justify-center rounded-xl bg-action-accent">
+        <StyledPin
+          width={22}
+          height={22}
+          colorClassName="accent-text-on-accent"
+        />
       </View>
       <View className="flex-1 gap-0.5">
         <Text variant="overline" className="tracking-[1px] text-text-lemon">
