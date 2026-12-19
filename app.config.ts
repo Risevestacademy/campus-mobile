@@ -9,13 +9,18 @@ const HOSTS = {
   production: "campusbyrise.com",
 } as const;
 
+type AppEnv = keyof typeof HOSTS;
+
 const INVALID_WORLD_URL_MESSAGE =
   "WORLD_URL must be a wss:// URL without credentials or a query string.";
 
-const INVALID_ORIGIN_MESSAGE =
+const INVALID_API_ORIGIN_MESSAGE =
   "API_BASE_URL must be an HTTPS origin or a Railway private HTTP origin.";
 
-function isAllowedProtocol(url: URL): boolean {
+const INVALID_WEB_ORIGIN_MESSAGE =
+  "WEB_ORIGIN must be an HTTPS origin without a port, such as https://dev.campusbyrise.com.";
+
+function isApiProtocol(url: URL): boolean {
   const isHttps = url.protocol === "https:";
   const isRailwayPrivateHttp =
     url.protocol === "http:" && url.hostname.endsWith(".railway.internal");
@@ -23,20 +28,27 @@ function isAllowedProtocol(url: URL): boolean {
   return isHttps || isRailwayPrivateHttp;
 }
 
-const INVALID_WEB_ORIGIN_MESSAGE =
-  "WEB_ORIGIN must be an HTTPS origin, such as https://dev.campusbyrise.com.";
+// Android intent filters take a bare host, so a port would never verify.
+function isWebProtocol(url: URL): boolean {
+  return url.protocol === "https:" && !url.port;
+}
 
-function parseApiOrigin(value: string): URL {
+/** A bare origin (no credentials, path, query or hash) that passes `isAllowed`. */
+function parseOrigin(
+  value: string,
+  isAllowed: (url: URL) => boolean,
+  message: string,
+): URL {
   let url: URL;
 
   try {
     url = new URL(value);
   } catch {
-    throw new Error(INVALID_ORIGIN_MESSAGE);
+    throw new Error(message);
   }
 
   const isOrigin =
-    isAllowedProtocol(url) &&
+    isAllowed(url) &&
     !url.username &&
     !url.password &&
     url.pathname === "/" &&
@@ -44,7 +56,7 @@ function parseApiOrigin(value: string): URL {
     !url.hash;
 
   if (!isOrigin) {
-    throw new Error(INVALID_ORIGIN_MESSAGE);
+    throw new Error(message);
   }
 
   return url;
@@ -57,7 +69,11 @@ function readApiBaseUrl(environment = process.env): string {
     throw new Error("API_BASE_URL is required.");
   }
 
-  return parseApiOrigin(configuredBaseUrl).origin;
+  return parseOrigin(
+    configuredBaseUrl,
+    isApiProtocol,
+    INVALID_API_ORIGIN_MESSAGE,
+  ).origin;
 }
 
 function readWorldUrl(environment = process.env): string {
@@ -83,58 +99,48 @@ function readWorldUrl(environment = process.env): string {
 
 // The web app this build pairs with: the origin it presents to world (which
 // admits only its own web app) and the host its invitation links open on.
-// Defaults to the web app for APP_ENV; set WEB_ORIGIN when the build talks to
-// another environment's servers (staging builds use the dev servers for now).
-function readWebOrigin(
-  appEnv: keyof typeof HOSTS,
-  environment = process.env,
-): string {
+function readWebOrigin(appEnv: AppEnv, environment = process.env): string {
   const configured = environment.WEB_ORIGIN?.trim();
 
-  if (!configured) {
-    return `https://${HOSTS[appEnv]}`;
+  if (configured) {
+    return parseOrigin(configured, isWebProtocol, INVALID_WEB_ORIGIN_MESSAGE)
+      .origin;
   }
 
-  let url: URL;
-  try {
-    url = new URL(configured);
-  } catch {
-    throw new Error(INVALID_WEB_ORIGIN_MESSAGE);
+  // Staging builds run on another environment's servers, so they must name
+  // the web app they pair with. Falling back to staging's own host is the
+  // build world refused with origin_not_allowed.
+  if (appEnv === "staging") {
+    throw new Error("WEB_ORIGIN is required for staging builds.");
   }
 
-  const isOrigin =
-    url.protocol === "https:" &&
-    !url.username &&
-    !url.password &&
-    url.pathname === "/" &&
-    !url.search &&
-    !url.hash;
-
-  if (!isOrigin) {
-    throw new Error(INVALID_WEB_ORIGIN_MESSAGE);
-  }
-
-  return url.origin;
+  return `https://${HOSTS[appEnv]}`;
 }
 
-function loadEnv() {
-  const appEnv = process.env.APP_ENV;
+function readAppEnv(environment = process.env): AppEnv {
+  const appEnv = environment.APP_ENV;
 
   if (!appEnv) {
     throw new Error("APP_ENV is required.");
   }
 
-  if (!["development", "staging", "production"].includes(appEnv)) {
+  if (!Object.hasOwn(HOSTS, appEnv)) {
     throw new Error(
       `Invalid APP_ENV: ${appEnv}. Expected development, staging, or production.`,
     );
   }
 
+  return appEnv as AppEnv;
+}
+
+function loadEnv() {
+  const env = readAppEnv();
+
   return {
-    env: appEnv as "development" | "staging" | "production",
+    env,
     apiBaseUrl: readApiBaseUrl(),
     worldUrl: readWorldUrl(),
-    webOrigin: readWebOrigin(appEnv as keyof typeof HOSTS),
+    webOrigin: readWebOrigin(env),
     googleIosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME,
     googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
     googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
@@ -146,7 +152,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const suffix = appConfig.env === "production" ? "" : `.${appConfig.env}`;
   // Invitation links open the app on the web app it pairs with, which is
   // also where that site's assetlinks.json vouches for this build.
-  const host = new URL(appConfig.webOrigin).host;
+  const host = new URL(appConfig.webOrigin).hostname;
 
   return {
     ...config,
