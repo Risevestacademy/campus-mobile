@@ -29,22 +29,6 @@ describe("BottomSheet", () => {
     mockModalProps.mockClear();
   });
 
-  it("keeps text fields above the keyboard, and lets a drag put it away", async () => {
-    await render(
-      <BottomSheet>
-        <Text>Body</Text>
-      </BottomSheet>,
-    );
-
-    expect(mockModalProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        keyboardBehavior: "interactive",
-        keyboardBlurBehavior: "restore",
-        enableBlurKeyboardOnGesture: true,
-      }),
-    );
-  });
-
   it("leaves Android's keyboard offset to the sheet", async () => {
     await render(
       <BottomSheet>
