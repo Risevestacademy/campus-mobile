@@ -15,7 +15,7 @@ jest.mock("expo-router", () => {
 
 describe("Index", () => {
   beforeEach(() => {
-    useSessionStore.setState({ status: "unauthenticated" });
+    useSessionStore.setState({ status: "unauthenticated", onboarding: false });
   });
 
   it("redirects to the sign in screen when unauthenticated", async () => {
@@ -36,6 +36,17 @@ describe("Index", () => {
     await render(<Index />);
 
     expect(screen.getByText("redirect:/(auth)/CreatePassword")).toBeTruthy();
+  });
+
+  it("resumes onboarding at AccountVerified after the invite was accepted", async () => {
+    useSessionStore.setState({
+      status: "authenticated",
+      hasInvite: false,
+      onboarding: true,
+    });
+    await render(<Index />);
+
+    expect(screen.getByText("redirect:/(auth)/AccountVerified")).toBeTruthy();
   });
 
   it("redirects to SignIn while status is loading so the loader mounts", async () => {

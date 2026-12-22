@@ -13,6 +13,7 @@ const KEYS = {
   ACCESS_EXPIRES_AT: "campus_access_expires_at",
   REFRESH_EXPIRES_AT: "campus_refresh_expires_at",
   HAS_INVITE: "campus_has_invite",
+  ONBOARDING: "campus_onboarding",
 } as const;
 
 export async function saveAuthTokens(tokens: AuthTokens): Promise<void> {
@@ -81,6 +82,19 @@ export async function setHasInvite(hasInvite: boolean): Promise<void> {
   }
 }
 
+export async function getOnboarding(): Promise<boolean> {
+  const value = await SecureStore.getItemAsync(KEYS.ONBOARDING);
+  return value === "true";
+}
+
+export async function setOnboarding(onboarding: boolean): Promise<void> {
+  if (onboarding) {
+    await SecureStore.setItemAsync(KEYS.ONBOARDING, "true");
+  } else {
+    await SecureStore.deleteItemAsync(KEYS.ONBOARDING);
+  }
+}
+
 export async function clearAuthTokens(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(KEYS.ACCESS_TOKEN),
@@ -88,6 +102,7 @@ export async function clearAuthTokens(): Promise<void> {
     SecureStore.deleteItemAsync(KEYS.ACCESS_EXPIRES_AT),
     SecureStore.deleteItemAsync(KEYS.REFRESH_EXPIRES_AT),
     SecureStore.deleteItemAsync(KEYS.HAS_INVITE),
+    SecureStore.deleteItemAsync(KEYS.ONBOARDING),
   ]);
 }
 

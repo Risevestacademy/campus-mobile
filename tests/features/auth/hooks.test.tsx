@@ -1,3 +1,4 @@
+import { ApiError } from "@core/api/error";
 import {
   useInviteDecision,
   useInvitePreview,
@@ -7,6 +8,7 @@ import {
 import { AuthService } from "@services/auth";
 import { InviteService } from "@services/invite";
 import { useLogout } from "@shared/hooks/useLogout";
+import { useSessionStore } from "@store/session";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
@@ -174,6 +176,22 @@ describe("Auth Hooks", () => {
 
       expect(InviteService.validateInvite).toHaveBeenCalledTimes(1);
       expect(result.current.data).toEqual(mockValidateData);
+    });
+
+    it("drops hasInvite and does not retry when there is no invite to answer", async () => {
+      useSessionStore.setState({ status: "authenticated", hasInvite: true });
+      (InviteService.validateInvite as jest.Mock).mockRejectedValue(
+        new ApiError(404, { code: "NOT_FOUND", message: "No invite" }),
+      );
+
+      const { result } = await renderHook(() => useInviteValidate(), {
+        wrapper: createWrapper(),
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(InviteService.validateInvite).toHaveBeenCalledTimes(1);
+      expect(useSessionStore.getState().hasInvite).toBe(false);
     });
   });
 });

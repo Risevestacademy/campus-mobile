@@ -1,4 +1,5 @@
 import { client } from "@core/api";
+import { getAuthTokens } from "@core/auth/tokenStorage";
 import { InviteService } from "@services/invite";
 
 describe("InviteService", () => {
@@ -31,6 +32,34 @@ describe("InviteService", () => {
   });
 
   describe("decideOnInvite", () => {
+    it("keeps the full-access session an accept upgrades to", async () => {
+      jest.spyOn(client, "POST").mockResolvedValueOnce({
+        data: {
+          status: "accepted",
+          session: {
+            scope: "full_access",
+            accessToken: "full-access",
+            expiresAt: "2026-09-30T12:15:00.000Z",
+            refreshToken: "full-refresh",
+            refreshExpiresAt: "2026-10-30T12:00:00.000Z",
+          },
+        },
+        response: new Response(),
+      } as unknown as ReturnType<typeof client.POST>);
+
+      await InviteService.decideOnInvite({
+        token: "token-123",
+        decision: "accept",
+      });
+
+      expect(await getAuthTokens()).toEqual({
+        accessToken: "full-access",
+        refreshToken: "full-refresh",
+        accessExpiresAt: "2026-09-30T12:15:00.000Z",
+        refreshExpiresAt: "2026-10-30T12:00:00.000Z",
+      });
+    });
+
     it("posts decision and inviteId to endpoint", async () => {
       const mockDecisionResp = { success: true };
 

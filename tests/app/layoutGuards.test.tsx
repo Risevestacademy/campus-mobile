@@ -74,6 +74,7 @@ describe("RootLayout Protected Route Guards", () => {
     useSessionStore.setState({
       status: "loading",
       hasInvite: false,
+      onboarding: false,
       hydrate: async () => {},
     });
   });
@@ -120,5 +121,20 @@ describe("RootLayout Protected Route Guards", () => {
 
     expect(authCall?.guard).toBe(false);
     expect(appCall?.guard).toBe(true);
+  });
+
+  it("keeps (auth) open and (app) closed while onboarding after accepting the invite", async () => {
+    useSessionStore.setState({
+      status: "authenticated",
+      hasInvite: false,
+      onboarding: true,
+    });
+    await render(<RootLayout />);
+
+    const authCall = mockProtectedCalls.find((c) => c.name === "(auth)");
+    const appCall = mockProtectedCalls.find((c) => c.name === "(app)");
+
+    expect(authCall?.guard).toBe(true);
+    expect(appCall?.guard).toBe(false);
   });
 });
