@@ -6,3 +6,4 @@ test-results/
 expo-env.d.ts
 pnpm-lock.yaml
 src/uniwind-types.d.ts
+modules/*/android/build/

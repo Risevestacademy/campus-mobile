@@ -7,6 +7,7 @@ export * from "./useCallMute";
 export * from "./useCameraOffOnBackground";
 export * from "./useCameraOffOnBlur";
 export * from "./useCanPublish";
+export * from "./useKeepCallInBackground";
 export * from "./useLeaveSpace";
 export * from "./useMediaToggle";
 export * from "./useProximitySubscriptions";

@@ -115,7 +115,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         ? "Rise Campus"
         : `Rise Campus (${appConfig.env})`,
     slug: "rise-campus",
-    ios: { ...config.ios, bundleIdentifier: `com.rise.campus${suffix}` },
+    ios: {
+      ...config.ios,
+      bundleIdentifier: `com.rise.campus${suffix}`,
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        // A call with people in it keeps going, and the world socket with
+        // it, when you leave the app (see useKeepCallInBackground).
+        UIBackgroundModes: [
+          ...new Set([
+            ...((config.ios?.infoPlist?.UIBackgroundModes as string[]) ?? []),
+            "audio",
+          ]),
+        ],
+      },
+    },
     android: {
       ...config.android,
       package: `com.rise.campus${suffix}`,

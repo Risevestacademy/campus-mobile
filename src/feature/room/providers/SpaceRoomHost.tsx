@@ -7,6 +7,7 @@ import {
   useAudioSession,
   useBroadcastDucking,
   useCameraOffOnBackground,
+  useKeepCallInBackground,
   useProximitySubscriptions,
   useSpaceRoom,
 } from "../hooks";
@@ -19,6 +20,12 @@ function SpaceAudio() {
   useAudioSession();
   useProximitySubscriptions();
   useBroadcastDucking();
+  return null;
+}
+
+/** Connected: a call with others in it carries on in the background. */
+function CallInBackground() {
+  useKeepCallInBackground();
   return null;
 }
 
@@ -40,6 +47,7 @@ export function SpaceRoomHost({ children }: { children: React.ReactNode }) {
     <SpaceRoomContext.Provider value={spaceRoom}>
       <RoomContext.Provider value={room}>
         {inCall ? <SpaceAudio /> : null}
+        {spaceRoom.phase === "connected" ? <CallInBackground /> : null}
         {children}
       </RoomContext.Provider>
     </SpaceRoomContext.Provider>

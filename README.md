@@ -78,6 +78,17 @@ src/
 └── shared/         Domain-independent types and utilities
 ```
 
+```text
+modules/
+└── call-keep-alive/  Local Expo module (Android): the foreground service that
+                      keeps a call and the world socket alive in the background
+```
+
+Local native modules in `modules/` are linked automatically. Their JS bindings
+live in `src/shared/lib`. Native code isn't reloaded by Metro: after changing a
+module, or anything in `app.config.ts` that touches native projects (such as
+`UIBackgroundModes`), make a new development build before testing.
+
 Only directories with implemented responsibilities are committed. The complete
 dependency model is described in
 [docs/architectural-plan.md](docs/architectural-plan.md).
